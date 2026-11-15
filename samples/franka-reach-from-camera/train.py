@@ -17,23 +17,24 @@ def _ppo_overrides() -> dict[str, Any]:
     """Return the PPO settings for this task.
 
     The numbers start from a published vision PPO recipe for a Panda cube task
-    (discount 0.97, entropy bonus 0.01, wider ratio clip 0.3, gradient clip 1.0)
-    and were tuned for this reach task.
+    (discount 0.97, skrl 1 entropy bonus 0.01, wider ratio clip 0.3, gradient
+    clip 1.0) and were tuned for this reach task.
     """
     return {
         "rollouts": 24,
         "learning_epochs": 5,
         "mini_batches": 8,
         "discount_factor": 0.97,
-        "lambda": 0.95,
+        "gae_lambda": 0.95,
         "learning_rate": 3e-4,
+        "observation_preprocessor": RunningStandardScaler,
         "state_preprocessor": RunningStandardScaler,
         "value_preprocessor": RunningStandardScaler,
         "grad_norm_clip": 1.0,
         "ratio_clip": 0.3,
         "value_clip": 0.3,
-        "clip_predicted_values": True,
-        "entropy_loss_scale": 0.01,
+        # skrl 2 sums per-action entropy, so retain the skrl 1 average: 0.01 / 3.
+        "entropy_loss_scale": 0.0033333333333333335,
         "value_loss_scale": 1.0,
         # Every episode ends at its time limit, never on failure, so the critic
         # estimates what the last step would have earned had the episode gone on.

@@ -14,9 +14,11 @@ import simulo
 # The Franka Panda arm, a global-catalog asset. Captured at module level
 # (construction-capture idiom): submit resolves and pins this exact version
 # before the job ever runs.
-franka = simulo.Asset.from_registry("simulo/robot/franka-panda:v1")
+franka = simulo.Asset.from_registry("simulo/robot/franka-panda:v3")
 
-app = simulo.App("franka-reach")
+app = simulo.App(
+    "franka-reach", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10")
+)
 
 # The ONE module-level heavy import, deferred under the runtime guard.
 with app.runtime.imports():
@@ -73,6 +75,9 @@ class FrankaReachTask(simulo.Task):
 
     observation_dim = 26
     action_dim = 3
+
+    physics_dt = 1 / 240
+    physics_steps_per_action = 4
 
     episode_length_s = 4.0
 

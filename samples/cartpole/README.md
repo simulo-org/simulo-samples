@@ -14,7 +14,7 @@ rule, and played back from a saved policy.
 
 ## Assets
 
-The task uses the version-pinned catalog asset `simulo/robot/cartpole:v1`. You do not need to
+The task uses the version-pinned catalog asset `simulo/robot/cartpole:v5`. You do not need to
 publish an asset for this sample.
 
 ## Files and APIs
@@ -73,6 +73,11 @@ simulo recordings <job-id>
   `simulo run samples/cartpole/eval.py --policy <policy-id>:best --compare <policy-id>:latest`.
 
 ## What to expect
+
+The runs below used an earlier sample configuration. These historical results do not
+validate the current asset and runtime settings. Run preview and train a new policy
+before evaluation or playback; an earlier checkpoint may use a different model.
+
 
 One staging run on 2026-10-06 with `simulo 0.32.0` produced the preview, training, and
 evaluation results below. Preview (job `job_eccentric-coulomb-px06m5`) passed, with expected

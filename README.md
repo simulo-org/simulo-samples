@@ -4,6 +4,8 @@ Runnable Simulo robotics projects for learning how to define and submit cloud si
 and reinforcement learning jobs.
 
 Last tested end to end with simulo `0.32.0` on 2026-10-06.
+That run used earlier sample configurations. The current asset and runtime settings
+await a complete end-to-end run.
 
 ## Install
 
@@ -67,15 +69,15 @@ the assets it needs.
 <!-- BEGIN INDEX -->
 | Sample | Difficulty | Main lesson | Assets |
 | --- | --- | --- | --- |
-| [Cartpole](samples/cartpole/) | Introductory | Train a policy | `simulo/robot/cartpole:v1` |
-| [JetBot](samples/jetbot/) | Introductory | Train a policy | `simulo/robot/jetbot:v1` |
-| [Franka reach](samples/franka-reach/) | Intermediate | Train a policy | `simulo/robot/franka-panda:v1` |
-| [Humanoid](samples/humanoid/) | Intermediate | Train a policy | `simulo/robot/humanoid:v1` |
-| [Install a PyPI dependency](samples/pip-install-shapely/) | Intermediate | Bring your own dependency | `simulo/robot/jetbot:v1`, `simulo/gpu-rl:2026.06` |
+| [Cartpole](samples/cartpole/) | Introductory | Train a policy | `simulo/robot/cartpole:v5` |
+| [JetBot](samples/jetbot/) | Introductory | Train a policy | `simulo/robot/jetbot:v2` |
+| [Franka reach](samples/franka-reach/) | Intermediate | Train a policy | `simulo/robot/franka-panda:v3` |
+| [Humanoid](samples/humanoid/) | Intermediate | Train a policy | `simulo/robot/humanoid:v2` |
+| [Install a PyPI dependency](samples/pip-install-shapely/) | Intermediate | Bring your own dependency | `simulo/robot/jetbot:v2`, `simulo/simulo-engine:2026.10` |
 | [Bring your own F1TENTH-compatible car](samples/byo-f1tenth-drift/) | Intermediate | Bring your own robot | `robot/f1tenth:v1` |
 | [Bring your own URDF](samples/byo-urdf-arm/) | Intermediate | Bring your own robot | `robot/byo-urdf-arm:v1` |
-| [Franka reach from camera](samples/franka-reach-from-camera/) | Advanced | Find a reaching target through a camera | `simulo/robot/franka-panda:v2` |
-| [Cartpole from camera](samples/cartpole-from-camera/) | Advanced | Balance a pole through a camera | `simulo/robot/cartpole:v1` |
+| [Franka reach from camera](samples/franka-reach-from-camera/) | Advanced | Find a reaching target through a camera | `simulo/robot/franka-panda:v3` |
+| [Cartpole from camera](samples/cartpole-from-camera/) | Advanced | Balance a pole through a camera | `simulo/robot/cartpole:v5` |
 <!-- END INDEX -->
 
 ## Bring your own robot

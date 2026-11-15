@@ -35,13 +35,13 @@ simulo asset inspect robot/byo-urdf-arm:v1
 If `simulo asset inspect robot/byo-urdf-arm:v1` already shows the arm, skip the publish. If your
 organization already has the asset with the same content, publishing again does nothing: it
 reports that `:v1` is already published, creates no new version, and runs no validation. To
-check the asset again without publishing, run the validate command:
+check the published version with the runtime selected by this sample, run:
 
 ```bash
-simulo asset validate assets/robot/byo-urdf-arm --kind robot --name byo-urdf-arm --entry robot.urdf
+simulo asset validate robot/byo-urdf-arm:v1 --runtime simulo/simulo-engine:2026.10
 ```
 
-On staging this passed with three warnings in 37 seconds. A changed file publishes as `:v2`, and
+A changed file publishes as `:v2`, and
 the jobs in this sample keep using `:v1`.
 
 The reference has no publisher segment, so it resolves in the organization you are signed in to.
@@ -91,6 +91,11 @@ simulo recordings <job-id>
   joints and action mapping before training.
 
 ## What to expect
+
+The runs below used an earlier sample configuration. These historical results do not
+validate the current asset and runtime settings. Run preview and train a new policy
+before evaluation or playback; an earlier checkpoint may use a different model.
+
 
 _Measured on staging on October 6, 2026 with the published `simulo` 0.32.0 client. These are
 measured runs, not a guarantee._

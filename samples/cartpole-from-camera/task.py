@@ -7,8 +7,10 @@ from typing import Tuple
 
 import simulo
 
-cartpole = simulo.Asset.from_registry("simulo/robot/cartpole:v1")
-app = simulo.App("cartpole-from-camera")
+cartpole = simulo.Asset.from_registry("simulo/robot/cartpole:v5")
+app = simulo.App(
+    "cartpole-from-camera", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10")
+)
 
 with app.runtime.imports():
     import torch
@@ -63,9 +65,17 @@ class CartpoleFromCameraTask(simulo.Task):
     # critic-only state are not counted.
     observation_dim = 2
     action_dim = 1
+    action_channels = (
+        simulo.ActionChannel(
+            name="cart force",
+            joint="slider_to_cart",
+            kind="effort",
+            scale=100.0,
+        ),
+    )
+    engine_setup = {"motor_spec": "reference"}
 
     episode_length_s = 5.0
-    action_scale = 100.0  # [N]
 
     max_cart_pos = 3.0  # [m]
     initial_pole_angle_range = (-0.25, 0.25)  # fraction of pi [rad]
@@ -107,7 +117,13 @@ class CartpoleFromCameraTask(simulo.Task):
             at="/",
             per_environment=False,
         )
-        self.robot = simulo.Robot(asset=cartpole, initial_pose=simulo.Pose.identity())
+        self.robot = simulo.Robot(
+            asset=cartpole,
+            initial_pose=simulo.Pose(position=(0.0, 0.0, 2.0), orientation=(1.0, 0.0, 0.0, 0.0)),
+            joint_config=[
+                simulo.JointConfig(name="slider_to_cart", damping=10.0, effort_limit=400.0),
+            ],
+        )
         scene.add(self.robot, at="/World/Robot")
         self.camera = simulo.Camera(
             purpose="policy",
@@ -179,12 +195,8 @@ class CartpoleFromCameraTask(simulo.Task):
         return terminated, truncated
 
     def apply_actions(self, actions: torch.Tensor) -> None:
-        # Trained policies can emit values outside the range. Clamp before scaling
-        # so the robot is not over-driven.
-        actions = torch.clamp(actions, -1.0, 1.0)
-        self.robot.set_joint_effort_target(
-            self.action_scale * actions, joint_ids=self._cart_dof_idx
-        )
+        # LearningEnv applies the force scale through the declared action channel.
+        self.robot.set_joint_effort_target(actions, joint_ids=self._cart_dof_idx)
 
     def reset_idx(self, env_ids: torch.Tensor) -> None:
         num_resets = len(env_ids)

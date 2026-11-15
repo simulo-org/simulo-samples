@@ -13,12 +13,9 @@ import simulo
 # The cartpole robot - a validated, version-pinned global-catalog asset.
 # Capturing it at module level lets submit resolve this exact version before the
 # job runs; execution mounts it and the Task below consumes the same handle.
-cartpole = simulo.Asset.from_registry("simulo/robot/cartpole:v1")
+cartpole = simulo.Asset.from_registry("simulo/robot/cartpole:v5")
 
-# Advanced: pick a different Simulo runtime with
-# App("name", runtime=simulo.Runtime.from_registry("simulo/gpu-rl:2026.06"));
-# see the Runtimes docs.
-app = simulo.App("cartpole")
+app = simulo.App("cartpole", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10"))
 
 # The ONE module-level heavy import - deferred under the runtime guard so discovery
 # records it as a remote import instead of resolving it.
@@ -77,10 +74,17 @@ class CartpoleTask(simulo.Task):
 
     observation_dim = 4
     action_dim = 1
+    action_channels = (
+        simulo.ActionChannel(
+            name="cart force",
+            joint="slider_to_cart",
+            kind="effort",
+            scale=100.0,
+        ),
+    )
+    engine_setup = {"motor_spec": "reference"}
 
     episode_length_s = 5.0
-    action_scale = 100.0  # [N]
-
     max_cart_pos = 3.0  # [m]
     initial_pole_angle_range = (-0.25, 0.25)  # fraction of pi [rad]
 
@@ -109,7 +113,13 @@ class CartpoleTask(simulo.Task):
             at="/",
             per_environment=False,
         )
-        self.robot = simulo.Robot(asset=cartpole, initial_pose=simulo.Pose.identity())
+        self.robot = simulo.Robot(
+            asset=cartpole,
+            initial_pose=simulo.Pose(position=(0.0, 0.0, 2.0), orientation=(1.0, 0.0, 0.0, 0.0)),
+            joint_config=[
+                simulo.JointConfig(name="slider_to_cart", damping=10.0, effort_limit=400.0),
+            ],
+        )
         scene.add(self.robot, at="/World/Robot")
 
         # Playback adds one world-frame camera. Training keeps the default off,
@@ -169,12 +179,9 @@ class CartpoleTask(simulo.Task):
         return terminated, truncated
 
     def apply_actions(self, actions: torch.Tensor) -> None:
-        # Trained policies can emit values outside the range. Clamp before scaling
-        # so the robot is not over-driven.
-        actions = torch.clamp(actions, -1.0, 1.0)
-        self.robot.set_joint_effort_target(
-            self.action_scale * actions, joint_ids=self._cart_dof_idx
-        )
+        # LearningEnv maps policy actions through the declared channel before this
+        # callback, matching the reference Cartpole task's direct effort target.
+        self.robot.set_joint_effort_target(actions, joint_ids=self._cart_dof_idx)
 
     def reset_idx(self, env_ids: torch.Tensor) -> None:
         num_resets = len(env_ids)

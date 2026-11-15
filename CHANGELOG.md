@@ -19,6 +19,9 @@ than an interface: there is no API here whose compatibility a semantic version c
 
 ### Changed
 
+- Update samples to the current catalog assets and a version-pinned runtime.
+  Keep earlier run results as historical evidence pending a complete new run.
+
 - Every sample uses the current client's one-job-per-file layout. Each file declares one job, and
   you submit the training job with `simulo run samples/<slug>/train.py`; `--job` no longer exists.
   Every sample keeps its application and task in `task.py`, which the other files import. The

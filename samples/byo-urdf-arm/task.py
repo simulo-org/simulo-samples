@@ -15,9 +15,9 @@ import simulo
 # resolved against the caller's own org, not "simulo/...".
 byo_arm = simulo.Asset.from_registry("robot/byo-urdf-arm:v1")
 
-# Advanced: pick a different Simulo runtime with
-# App("name", runtime=simulo.Runtime.from_registry("simulo/gpu-rl:2026.06")).
-app = simulo.App("byo-urdf-arm")
+app = simulo.App(
+    "byo-urdf-arm", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10")
+)
 
 # The ONE module-level heavy import, deferred under the runtime guard so discovery
 # records it as a remote import instead of resolving it.

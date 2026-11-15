@@ -52,7 +52,11 @@ depends on the file you upload, so yours may differ from the one quoted under "W
 
 If your organization already has the asset with the same content, publishing again does nothing.
 A changed file publishes as `:v2`, and this sample remains pinned to `:v1` unless you update
-`task.py`.
+`task.py`. Validate the published version with the runtime selected by this sample:
+
+```bash
+simulo asset validate robot/f1tenth:v1 --runtime simulo/simulo-engine:2026.10
+```
 
 ### Preview
 
@@ -91,6 +95,11 @@ simulo recordings <job-id>
   to see whether the reward-best and latest policies produce the same task outcome.
 
 ## What to expect
+
+The runs below used an earlier sample configuration. These historical results do not
+validate the current asset and runtime settings. Run preview and train a new policy
+before evaluation or playback; an earlier checkpoint may use a different model.
+
 
 One staging run on 2026-10-06 with `simulo 0.32.0` produced the preview, training, and
 evaluation results below. It used the existing catalog asset `robot/f1tenth:v1` without

@@ -9,13 +9,13 @@ critic used only during training receives the positions to estimate returns.
 
 ## Prerequisites
 
-- Python 3.11 or newer with Simulo 0.33.0 or newer installed from the public package index.
+- Python 3.11 or newer with the latest Simulo client installed from the public package index.
 - A Simulo account and `simulo login`.
 - Run commands from the repository root.
 
 ## Assets
 
-The task uses the version-pinned catalog asset `simulo/robot/cartpole:v1`.
+The task uses the version-pinned catalog asset `simulo/robot/cartpole:v5`.
 
 ## Files and APIs
 
@@ -118,6 +118,11 @@ match the saved expected actions. This verifies conversion in the fresh virtual
 environment; it does not measure task success.
 
 ## What to expect
+
+The runs below used an earlier sample configuration. These historical results do not
+validate the current asset and runtime settings. Run preview and train a new policy
+before evaluation or playback; an earlier checkpoint may use a different model.
+
 
 An episode succeeds when it survives the five-second time limit and finishes
 with the pole within 10 degrees of upright. It need not remain within 10

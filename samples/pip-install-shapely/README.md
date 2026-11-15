@@ -16,10 +16,12 @@ training, evaluation, and playback all read it.
 
 ## Assets
 
-- `simulo/robot/jetbot:v1` is the version-pinned catalog robot. The job fetches it from the
+- `simulo/robot/jetbot:v2` is the version-pinned catalog robot. The job fetches it from the
   catalog when it starts; you do not need to publish it.
-- `simulo/gpu-rl:2026.06` is the base runtime.
-- `shapely==2.1.2` is installed from public PyPI into that runtime.
+- The task selects a version-pinned base runtime.
+- `shapely==2.1.2` supplies geometry rewards. The runtime uses its installed copy when
+  the exact version is present.
+- `humanize==4.11.0` is installed from public PyPI and formats the startup environment count.
 
 ## Files and APIs
 
@@ -80,6 +82,11 @@ simulo recordings <job-id>
 
 ## What to expect
 
+The runs below used an earlier sample configuration. These historical results do not
+validate the current asset and runtime settings. Run preview and train a new policy
+before evaluation or playback; an earlier checkpoint may use a different model.
+
+
 One staging run on 2026-10-06 with `simulo 0.32.0` produced the training and evaluation results
 below. Preview passed 13 of 13 checks (job `job_parallel-drive-tyt9yk`), and play completed
 3 episodes and 837 steps (job `job_excited-cupola-jt4r5c`), both measured 2026-10-06.
@@ -139,8 +146,8 @@ training. Keep every job file reading the same `DEMO_ZONE_CENTER_X` value.
 The catalog robot is supplied by Simulo. The sample code is available under the
 [MIT License](../../LICENSE).
 
-[Shapely](https://pypi.org/project/shapely/) is installed from PyPI and is not included in this
-repository. Shapely is available under the
+[Shapely](https://pypi.org/project/shapely/) and [Humanize](https://pypi.org/project/humanize/)
+are external dependencies and are not included in this repository. Shapely is available under the
 [BSD 3-Clause License](https://github.com/shapely/shapely/blob/main/LICENSE.txt). Its binary
 distributions may bundle GEOS, which is available under
 [LGPL-2.1](https://github.com/libgeos/geos/blob/main/COPYING).

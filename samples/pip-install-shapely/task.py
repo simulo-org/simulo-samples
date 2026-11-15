@@ -64,26 +64,26 @@ from __future__ import annotations
 import simulo
 
 # The JetBot robot: the same version-pinned catalog asset the ``jetbot`` sample trains.
-jetbot = simulo.Asset.from_registry("simulo/robot/jetbot:v1")
+jetbot = simulo.Asset.from_registry("simulo/robot/jetbot:v2")
 
 # The point of this app: layer BOTH Runtime extras onto the base Simulo runtime;
-# see https://docs.simulo.ai/concepts/runtimes/. pip_install("shapely==2.1.2") adds the third-party
-# geometry library the reward genuinely depends on; env() sets DEMO_ZONE_CENTER_X,
+# see https://docs.simulo.ai/concepts/runtimes/. The layer supplies Shapely for
+# geometry rewards and Humanize for startup text; env() sets DEMO_ZONE_CENTER_X,
 # a real task parameter the `train` job reads back from os.environ. Use a dedicated
 # Runtime.from_registry(...) instance, NOT App("name").runtime: every App that omits
 # runtime= shares the same default Runtime, and pip_install() and env() mutate
 # whatever Runtime they are called on.
 runtime = (
-    simulo.Runtime.from_registry("simulo/gpu-rl:2026.06")
-    .pip_install("shapely==2.1.2")
+    simulo.Runtime.from_registry("simulo/simulo-engine:2026.10")
+    .pip_install("shapely==2.1.2", "humanize==4.11.0")
     .env({"DEMO_ZONE_CENTER_X": "2.5"})
 )
 app = simulo.App("pip-install-shapely", runtime=runtime)
 
 # The heavy AND the third-party imports, both deferred: on your machine this block
 # records them instead of resolving them; in the cloud they are plain imports.
-# ``torch`` is already in the base runtime; ``shapely`` is there only because the
-# ``pip_install("shapely==2.1.2")`` declaration above had it installed.
+# ``torch`` is in the base runtime; ``shapely`` may already be at the exact pin.
+# The layer also installs ``humanize``, which formats the startup environment count.
 with app.runtime.imports():
     import torch  # noqa: F401  (resolved only when the job runs in the cloud)
     from shapely import covers as shapely_covers  # noqa: F401
@@ -168,6 +168,11 @@ class ShapelyZoneTask(simulo.Task):
     numbers when unset.
     """
 
+    # Shapely evaluates the reward through host-side geometry objects, so this
+    # task must explicitly select the observable eager-step path.
+    graph_capture_fallback_reason = "Shapely reward evaluation runs on the host"
+    engine_setup = {"motor_spec": "reference"}
+
     observation_dim = 7
     action_dim = 1
 
@@ -226,6 +231,9 @@ class ShapelyZoneTask(simulo.Task):
             )
 
     def on_start(self, env: simulo.LearningEnv) -> None:
+        from humanize import intcomma
+
+        print(f"Target-zone task ready for {intcomma(self.num_envs)} environments.", flush=True)
         left = self.robot.find_joints("left_wheel_joint")
         right = self.robot.find_joints("right_wheel_joint")
         self._wheel_joint_ids = left + right

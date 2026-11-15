@@ -14,7 +14,7 @@ wheel velocities.
 
 ## Assets
 
-The task uses the version-pinned catalog asset `simulo/robot/jetbot:v1`. The job fetches the
+The task uses the version-pinned catalog asset `simulo/robot/jetbot:v2`. The job fetches the
 robot from the catalog when it starts; you do not need to publish it.
 
 ## Files and APIs
@@ -68,6 +68,11 @@ simulo recordings <job-id>
   `simulo run samples/jetbot/eval.py --policy <policy-id>:best --compare <policy-id>:latest`.
 
 ## What to expect
+
+The runs below used an earlier sample configuration. These historical results do not
+validate the current asset and runtime settings. Run preview and train a new policy
+before evaluation or playback; an earlier checkpoint may use a different model.
+
 
 One staging run on 2026-10-06 with `simulo 0.32.0` produced the preview, training, and
 evaluation results below. Preview (job `job_convex-phase-7c2hv8`) passed all checks.

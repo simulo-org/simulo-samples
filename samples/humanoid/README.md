@@ -4,8 +4,8 @@
 
 Learn how a locomotion task is built and trained by teaching a 21-joint humanoid to move forward
 without falling. The focused lesson is a dense walking reward paired with observation
-normalisation: the trainer keeps observations and value estimates on a steady scale as it learns,
-which lets the default training keep the robot upright while it moves forward. The success rule
+normalisation: the trainer keeps observations and value estimates on a steady scale as it learns.
+The reward encourages the robot to stay upright and move forward. The success rule
 does not check for stepping, so the learned motion can look like a shuffle or a drag rather than
 a walk.
 
@@ -17,7 +17,7 @@ a walk.
 
 ## Assets
 
-The task uses the version-pinned catalog asset `simulo/robot/humanoid:v1`. You do not need to
+The task uses the version-pinned catalog asset `simulo/robot/humanoid:v2`. You do not need to
 publish an asset for this sample.
 
 ## Files and APIs
@@ -32,18 +32,17 @@ publish an asset for this sample.
 
 The task scales each action by its joint's gear ratio in `joint_gears` and applies it with
 `robot.set_joint_effort_target(...)`. `train.py` passes its PPO settings to `simulo.RLTrainer`,
-including skrl's `RunningStandardScaler` as the state and value preprocessor, which normalises
+including skrl's `RunningStandardScaler` as the observation and value preprocessor, which normalises
 observations and value estimates during training.
 
-The reward, observation, and PPO settings follow the standard humanoid walking recipe, with these
-differences:
+The current model and training setup use these settings:
 
-- Joint positions are measured from their defaults instead of scaled by joint limits, and there
-  is no joint-limit cost, because the robot API does not expose joint limits.
-- The ground keeps the default friction of 0.5; the recipe uses 1.0.
-- The policy and value use separate, smaller networks, and each update collects 16 rollouts
-  instead of 32.
-- Training runs 1,024 environments for 2,500 iterations instead of 4,096 environments.
+- Joint positions in observations are measured from their defaults. The reward also reads the
+  live soft joint limits and penalises positions near those limits.
+- Each effort scale follows its joint name in the catalog model.
+- The catalog model supplies the floor and its contact settings.
+- The positive progress reward caps at 0.15 m/s. This reward cap does not limit mechanical speed.
+- Training runs 1,024 environments for 2,500 iterations.
 
 ## Run it
 
@@ -92,6 +91,11 @@ simulo recordings <job-id>
   `simulo run samples/humanoid/eval.py --policy <policy-id>:best --compare <policy-id>:latest`.
 
 ## What to expect
+
+The runs below used an earlier sample configuration. These historical results do not
+validate the current asset and runtime settings. Run preview and train a new policy
+before evaluation or playback; an earlier checkpoint may use a different model.
+
 
 Staging runs on 2026-10-06 with `simulo 0.32.0` on a Tier 2 GPU produced the training and
 evaluation results below. These are measured runs, not a guarantee that every run stays upright

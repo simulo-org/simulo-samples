@@ -14,7 +14,7 @@ focused lesson is how a three-value Cartesian policy action drives seven arm joi
 
 ## Assets
 
-The task uses the version-pinned catalog asset `simulo/robot/franka-panda:v1`. You do not need
+The task uses the version-pinned catalog asset `simulo/robot/franka-panda:v3`. You do not need
 to publish an asset for this sample.
 
 ## Files and APIs
@@ -70,6 +70,11 @@ simulo recordings <job-id>
   `simulo run samples/franka-reach/eval.py --policy <policy-id>:best --compare <policy-id>:latest`.
 
 ## What to expect
+
+The runs below used an earlier sample configuration. These historical results do not
+validate the current asset and runtime settings. Run preview and train a new policy
+before evaluation or playback; an earlier checkpoint may use a different model.
+
 
 _Measured on staging on October 6, 2026 with the published `simulo` 0.32.0 client. These are
 measured runs, not a guarantee._

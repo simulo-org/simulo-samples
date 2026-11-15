@@ -16,10 +16,9 @@ import simulo
 # segment => resolved against the caller's own org, not "simulo/...".
 f1tenth = simulo.Asset.from_registry("robot/f1tenth:v1")
 
-# Advanced: pick a different Simulo runtime with
-# App("name", runtime=simulo.Runtime.from_registry("simulo/gpu-rl:2026.06")); see the
-# Runtimes docs.
-app = simulo.App("byo-f1tenth-drift")
+app = simulo.App(
+    "byo-f1tenth-drift", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10")
+)
 
 # The ONE module-level heavy import - deferred under the runtime guard so discovery
 # records it as a remote import instead of resolving it.
@@ -292,7 +291,9 @@ class F1TenthDriftTask(simulo.Task):
     # -- Domain randomization (spawn pose + periodic push only - see module docstring) -
     spawn_pos_noise = 0.5  # [m]
     spawn_yaw_noise = 1.0  # [rad]
-    spawn_height = 0.08  # [m] - wheel_radius plus a small clearance to avoid penetration
+    # Seat both 55 mm wheels using the front/rear axle coordinates in the asset.
+    rest_pitch = math.atan2(0.0260 - 0.0205, 0.1948 - (-0.17016))
+    spawn_height = 0.055 - 0.17016 * math.sin(rest_pitch) - 0.0205 * math.cos(rest_pitch)
 
     # A single fixed ~0.4s interval, a simplification of upstream's two-tier push
     # schedule (0.1-0.4s / 0.8-1.2s) into one; the yaw range below is upstream's LARGER
@@ -323,7 +324,18 @@ class F1TenthDriftTask(simulo.Task):
         )
         # Your published F1TENTH-compatible car - floating base (a mobile vehicle, not
         # bolted down).
-        self.robot = simulo.Robot(asset=f1tenth, initial_pose=simulo.Pose.identity())
+        self.robot = simulo.Robot(
+            asset=f1tenth,
+            initial_pose=simulo.Pose(
+                position=(0.0, 0.0, self.spawn_height),
+                orientation=(
+                    math.cos(self.rest_pitch / 2),
+                    0.0,
+                    math.sin(self.rest_pitch / 2),
+                    0.0,
+                ),
+            ),
+        )
         scene.add(self.robot, at="/World/Robot")
 
         # Single-environment use: a STANDALONE world-frame camera (not attached to any robot
@@ -550,10 +562,9 @@ class F1TenthDriftTask(simulo.Task):
 
         z = torch.full((n,), self.spawn_height, device=self.device)
         half_yaw = yaw / 2.0
-        qw = torch.cos(half_yaw)
-        qz = torch.sin(half_yaw)
-        qx = torch.zeros(n, device=self.device)
-        qy = torch.zeros(n, device=self.device)
+        cp, sp = math.cos(self.rest_pitch / 2), math.sin(self.rest_pitch / 2)
+        cy, sy = torch.cos(half_yaw), torch.sin(half_yaw)
+        qw, qx, qy, qz = cy * cp, -sy * sp, cy * sp, sy * cp
 
         pose = torch.stack([x, y, z, qw, qx, qy, qz], dim=-1)
         self.robot.set_root_pose(pose, env_ids=env_ids)
@@ -601,9 +612,9 @@ def _ppo_overrides() -> dict[str, Any]:
         # about two to one, so the stop fires only on outliers, not every round.
         "learning_rate_scheduler": functools.partial(KLAdaptiveLR, kl_threshold=0.01),
         "kl_threshold": 0.02,
-        "entropy_loss_scale": 0.005,
+        "entropy_loss_scale": 0.0025,
         "rewards_shaper": lambda rewards, timestep, timesteps: rewards * 0.01,
-        "clip_predicted_values": False,
+        "value_clip": 0.0,
     }
 
 
@@ -625,7 +636,7 @@ def _train(num_envs: int = 256, max_iterations: int = 500) -> dict[str, Any]:
         device="cuda",
         seed=42,
         # Only the keys that differ from RLTrainer's own PPO defaults are listed there;
-        # ``discount_factor`` (0.99), ``lambda`` (0.95), and ``ratio_clip`` (0.2) already
+        # ``discount_factor`` (0.99), ``gae_lambda`` (0.95), and ``ratio_clip`` (0.2) already
         # match upstream's requested gamma/lam/clip_param at RLTrainer's own defaults.
         # The actor/critic network shape (upstream requests [64, 64] hidden dims) is NOT
         # reachable here - RLTrainer's policy/value networks are a fixed architecture,

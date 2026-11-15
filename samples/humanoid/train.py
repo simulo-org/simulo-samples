@@ -18,19 +18,18 @@ def _ppo_overrides() -> dict[str, Any]:
     """Return the PPO settings of the standard humanoid recipe that the trainer supports."""
     return {
         "discount_factor": 0.99,
-        "lambda": 0.95,
+        "gae_lambda": 0.95,
         "learning_epochs": 5,
         "mini_batches": 4,
         "learning_rate": 5e-4,
         # Bound with partial: the trainer's config merge rejects keys inside the
         # empty learning_rate_scheduler_kwargs section, so kl_threshold rides here.
         "learning_rate_scheduler": partial(KLAdaptiveLR, kl_threshold=0.008),
-        "state_preprocessor": RunningStandardScaler,
+        "observation_preprocessor": RunningStandardScaler,
         "value_preprocessor": RunningStandardScaler,
         "grad_norm_clip": 1.0,
         "ratio_clip": 0.2,
         "value_clip": 0.2,
-        "clip_predicted_values": True,
         "entropy_loss_scale": 0.0,
         "value_loss_scale": 2.0,
         "kl_threshold": 0.0,
@@ -67,9 +66,8 @@ def train_humanoid(
 
     Args:
         num_envs: Number of parallel environments to simulate. The default is 1024.
-        max_iterations: Number of PPO policy-update iterations. The default is 2500.
-            With 1024 environments, one measured run took about 17 minutes on a
-            Tier 2 (A10G) GPU, startup included.
+        max_iterations: Total PPO policy-update target. The default is 2500.
+            A resumed run counts updates already completed toward this target.
         seed: The same seed repeats a run; a different seed gives an independent run.
             It must be a whole number from 0 to 2**32 - 1.
 

@@ -18,9 +18,11 @@ from typing import Tuple
 import simulo
 
 # The Franka Panda arm.
-franka = simulo.Asset.from_registry("simulo/robot/franka-panda:v2")
+franka = simulo.Asset.from_registry("simulo/robot/franka-panda:v3")
 
-app = simulo.App("franka-reach-from-camera")
+app = simulo.App(
+    "franka-reach-from-camera", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10")
+)
 
 # The ONE module-level heavy import, deferred under the runtime guard.
 with app.runtime.imports():
@@ -97,10 +99,18 @@ class FrankaReachFromCameraTask(simulo.Task):
 
     # -- the robot -----------------------------------------------------------
 
-    end_effector = "hand"
-    arm_joint_pattern = "joint[1-7]"
-    finger_joint_pattern = "finger_joint[12]"
-    arm_joint_names = ("joint1", "joint2", "joint3", "joint4", "joint5", "joint6", "joint7")
+    end_effector = "panda_hand"
+    arm_joint_pattern = "panda_joint[1-7]"
+    finger_joint_pattern = "panda_finger_joint[12]"
+    arm_joint_names = (
+        "panda_joint1",
+        "panda_joint2",
+        "panda_joint3",
+        "panda_joint4",
+        "panda_joint5",
+        "panda_joint6",
+        "panda_joint7",
+    )
     # Scene-specific home [rad]: the arm reaches across the table with the
     # hand pointing down, inside both the policy view and fingertip workspace.
     # The sideways shoulder/elbow configuration also clears the table and
@@ -117,15 +127,15 @@ class FrankaReachFromCameraTask(simulo.Task):
     # settings, which other simulators reproduce for the same robot file; the
     # limits are the arm's published ones.
     joint_drives = {
-        "joint1": (400.0, 80.0, 87.0, 2.175),
-        "joint2": (400.0, 80.0, 87.0, 2.175),
-        "joint3": (400.0, 80.0, 87.0, 2.175),
-        "joint4": (400.0, 80.0, 87.0, 2.175),
-        "joint5": (400.0, 80.0, 12.0, 2.61),
-        "joint6": (400.0, 80.0, 12.0, 2.61),
-        "joint7": (400.0, 80.0, 12.0, 2.61),
-        "finger_joint1": (2000.0, 100.0, 50.0, 0.2),
-        "finger_joint2": (2000.0, 100.0, 50.0, 0.2),
+        "panda_joint1": (400.0, 80.0, 87.0, 2.175),
+        "panda_joint2": (400.0, 80.0, 87.0, 2.175),
+        "panda_joint3": (400.0, 80.0, 87.0, 2.175),
+        "panda_joint4": (400.0, 80.0, 87.0, 2.175),
+        "panda_joint5": (400.0, 80.0, 12.0, 2.61),
+        "panda_joint6": (400.0, 80.0, 12.0, 2.61),
+        "panda_joint7": (400.0, 80.0, 12.0, 2.61),
+        "panda_finger_joint1": (2000.0, 100.0, 50.0, 0.2),
+        "panda_finger_joint2": (2000.0, 100.0, 50.0, 0.2),
     }
 
     # The fingertip point sits this far along the hand's own z axis from the
@@ -208,13 +218,11 @@ class FrankaReachFromCameraTask(simulo.Task):
                 default_joint_velocities=[0.0] * len(home),
                 fix_root_link=True,
                 enable_self_collision=True,
-                solver_position_iterations=8,
-                solver_velocity_iterations=0,
             ),
             joint_config=[
                 simulo.JointConfig(
                     name=name,
-                    type="prismatic" if name.startswith("finger") else "revolute",
+                    type="prismatic" if name.startswith("panda_finger") else "revolute",
                     stiffness=stiffness,
                     damping=damping,
                     effort_limit=effort,

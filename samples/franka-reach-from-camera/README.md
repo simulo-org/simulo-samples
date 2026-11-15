@@ -17,16 +17,16 @@ The focused lessons are:
 
 ## Prerequisites
 
-- Python 3.11 or newer with Simulo 0.33.0 or newer installed from the public package index.
+- Python 3.11 or newer with the latest Simulo client installed from the public package index.
 - A Simulo account and `simulo login`.
 - Run commands from the repository root.
 
 ## Assets
 
-The task uses the version-pinned catalog robot `simulo/robot/franka-panda:v2`,
+The task uses the version-pinned catalog robot `simulo/robot/franka-panda:v3`,
 the Franka Panda model converted to USD. Submission with
 `--frozen` requires an explicit version and records the resolved content digest
-on the job. Check that version 2 is available to your account before training.
+on the job. Check that version 3 is available to your account before training.
 
 ## Files and APIs
 
@@ -51,16 +51,14 @@ vector between them.
 
 The arm starts angled across the table, with the hand pointing down. Its seven
 home joint angles are `(-1.9670, -1.0720, 0.9882, -1.0661, 1.3236, 0.8577, -0.9218)`
-radians. This scene-specific pose keeps the hand and target in the policy camera,
-puts the fingertips inside the command workspace, and clears the table and floor
-during preview's individual joint sweeps. Reset adds up to 0.05 radians of noise
+radians. The pose sets the starting hand position relative to the camera and command
+workspace. Use preview to check table and floor clearance with this model. Reset adds up to 0.05 radians of noise
 per arm joint. Each action requests at most 0.03 metres along each fingertip axis;
 a zero action holds the current fingertip point while correcting the small
 orientation difference from reset noise.
 
-The table, camera, workspace, robot base and shared drive settings are unchanged.
-Table, floor and self collisions remain enabled. The robot file's original home
-pose drives the hand into the table during individual joint sweeps.
+The scene defines the table, camera, workspace, robot base and shared drive settings.
+Table, floor and self collisions remain enabled.
 
 ## Run it
 
@@ -160,6 +158,11 @@ prints a local validation result and exits 0 when they agree. This checks model
 conversion on that machine; it does not measure task success.
 
 ## What to expect
+
+The runs below used an earlier sample configuration. These historical results do not
+validate the current asset and runtime settings. Run preview and train a new policy
+before evaluation or playback; an earlier checkpoint may use a different model.
+
 
 _Measured in one seeded staging run with the candidate `simulo` 0.33.0 client.
 These results are not a guarantee._

@@ -12,12 +12,9 @@ from typing import Tuple
 import simulo
 
 # The JetBot robot - a validated, version-pinned global-catalog asset.
-jetbot = simulo.Asset.from_registry("simulo/robot/jetbot:v1")
+jetbot = simulo.Asset.from_registry("simulo/robot/jetbot:v2")
 
-# Advanced: pick a different Simulo runtime with
-# App("name", runtime=simulo.Runtime.from_registry("simulo/gpu-rl:2026.06"));
-# see the Runtimes docs.
-app = simulo.App("jetbot")
+app = simulo.App("jetbot", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10"))
 
 # The ONE module-level heavy import - deferred under the runtime guard so discovery
 # records it as a remote import instead of resolving it.
@@ -74,6 +71,7 @@ class JetbotTask(simulo.Task):
 
     observation_dim = 6
     action_dim = 2
+    engine_setup = {"motor_spec": "reference"}
 
     episode_length_s = 5.0
     velocity_scale = 10.0  # [rad/s] wheel angular velocity scale

@@ -1,24 +1,21 @@
 """Define a walking task for a 21-joint humanoid, following the standard humanoid recipe.
 
-The task uses the recipe's 75-value observation, dense walking reward, per-joint effort
-scales, 15-second episode, and fall termination. Joint positions are measured from their
-defaults instead of being scaled by joint limits, because the Simulo robot API does not
-expose joint limits.
+The task uses a 75-value observation, per-joint effort scales, a 15-second episode,
+and fall termination. Joint positions in the observation are measured from their
+defaults. The reward includes a near-joint-limit cost and caps its positive progress
+term at 0.15 m/s; this reward cap does not limit the robot's mechanical speed.
 """
 
 from __future__ import annotations
 
-from typing import List, Tuple
+from typing import Tuple
 
 import simulo
 
 # The humanoid robot: a validated, version-pinned global-catalog asset.
-humanoid = simulo.Asset.from_registry("simulo/robot/humanoid:v1")
+humanoid = simulo.Asset.from_registry("simulo/robot/humanoid:v2")
 
-# Advanced: pick a different Simulo runtime with
-# App("name", runtime=simulo.Runtime.from_registry("simulo/gpu-rl:2026.06"));
-# see the Runtimes docs.
-app = simulo.App("humanoid")
+app = simulo.App("humanoid", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10"))
 
 # The ONE module-level heavy import, deferred under the runtime guard so discovery
 # records it as a remote import instead of resolving it.
@@ -80,14 +77,20 @@ def _compute_rewards(
     dof_vel_scale: float,
     alive_reward_scale: float,
     death_cost: float,
+    near_joint_limit_cost_scale: float,
+    progress_reward_weight: float,
+    progress_reward_speed_cap: float,
     progress: torch.Tensor,
     heading_projection: torch.Tensor,
     up_projection: torch.Tensor,
+    joint_pos: torch.Tensor,
+    soft_joint_pos_limits: torch.Tensor,
     joint_vel: torch.Tensor,
     prev_actions: torch.Tensor,
     reset_terminated: torch.Tensor,
 ) -> torch.Tensor:
-    """The recipe's dense walking reward, without its joint-limit cost."""
+    """Calculate the dense reward with a near-joint-limit cost."""
+    shaped_progress = progress_reward_weight * torch.clamp(progress, max=progress_reward_speed_cap)
     heading_reward = torch.where(
         heading_projection > 0.8,
         torch.full_like(heading_projection, heading_weight),
@@ -100,13 +103,18 @@ def _compute_rewards(
     )
     energy = torch.sum(torch.abs(prev_actions * joint_vel * dof_vel_scale), dim=-1)
     action_norm = torch.sum(torch.square(prev_actions), dim=-1)
+    lower = soft_joint_pos_limits[:, :, 0]
+    upper = soft_joint_pos_limits[:, :, 1]
+    joint_pos_normalized = 2.0 * (joint_pos - lower) / (upper - lower) - 1.0
+    near_joint_limit_cost = torch.sum(torch.abs(joint_pos_normalized) > 0.98, dim=-1)
     reward = (
-        progress
+        shaped_progress
         + alive_reward_scale
         + up_reward
         + heading_reward
         - actions_cost_scale * action_norm
         - energy_cost_scale * energy
+        - near_joint_limit_cost_scale * near_joint_limit_cost
     )
     return torch.where(reset_terminated, torch.full_like(reward, death_cost), reward).view(-1)
 
@@ -124,33 +132,33 @@ class HumanoidTask(simulo.Task):
 
     episode_length_s = 15.0
     action_scale = 1.0
+    engine_setup = {"motor_spec": "reference", "catalog_version": "humanoid:v2"}
 
-    # Joint gear (torque scale) ratios: the classic humanoid locomotion values, in
-    # USD joint-declaration order (lower_waist x2, upper_arms x4, pelvis, lower_arms
-    # x2, thighs x6, knees x2, feet x4).
-    joint_gears: List[float] = [
-        67.5,
-        67.5,
-        67.5,
-        67.5,
-        67.5,
-        67.5,
-        67.5,
-        45.0,
-        45.0,
-        45.0,
-        135.0,
-        45.0,
-        45.0,
-        135.0,
-        45.0,
-        90.0,
-        90.0,
-        22.5,
-        22.5,
-        22.5,
-        22.5,
-    ]
+    # Output torque per unit action from humanoid:v2's actuators.
+    # Resolve by name so each effort scale follows its joint.
+    joint_gears = {
+        "abdomen_z": 40.0,
+        "abdomen_y": 40.0,
+        "abdomen_x": 40.0,
+        "hip_x_right": 40.0,
+        "hip_z_right": 40.0,
+        "hip_y_right": 120.0,
+        "knee_right": 80.0,
+        "ankle_y_right": 20.0,
+        "ankle_x_right": 20.0,
+        "hip_x_left": 40.0,
+        "hip_z_left": 40.0,
+        "hip_y_left": 120.0,
+        "knee_left": 80.0,
+        "ankle_y_left": 20.0,
+        "ankle_x_left": 20.0,
+        "shoulder1_right": 20.0,
+        "shoulder2_right": 20.0,
+        "elbow_right": 40.0,
+        "shoulder1_left": 20.0,
+        "shoulder2_left": 20.0,
+        "elbow_left": 40.0,
+    }
 
     heading_weight = 0.5
     up_weight = 0.1
@@ -158,6 +166,9 @@ class HumanoidTask(simulo.Task):
     actions_cost_scale = 0.01
     alive_reward_scale = 2.0
     death_cost = -1.0
+    near_joint_limit_cost_scale = 0.25
+    progress_reward_weight = 20.0
+    progress_reward_speed_cap = 0.15
 
     dof_vel_scale = 0.1
     angular_velocity_scale = 0.25
@@ -177,13 +188,17 @@ class HumanoidTask(simulo.Task):
         self._with_camera = with_camera
 
     def build(self, scene: simulo.Scene) -> None:
-        scene.add(simulo.Terrain.plane(name="ground"), at="/World", per_environment=False)
         scene.add(
             simulo.Light.dome(name="light", intensity=2000.0, color=(0.75, 0.75, 0.75)),
             at="/World",
             per_environment=False,
         )
-        self.robot = simulo.Robot(asset=humanoid, initial_pose=simulo.Pose.from_xyz(0.0, 0.0, 1.34))
+        self.robot = simulo.Robot(
+            asset=humanoid,
+            initial_pose=simulo.Pose.identity(),
+            # The asset includes its floor; retain contacts within that asset.
+            articulation=simulo.ArticulationConfig(enable_self_collision=True),
+        )
         scene.add(self.robot, at="/World/Robot")
         if self._with_camera:
             scene.add(
@@ -199,7 +214,11 @@ class HumanoidTask(simulo.Task):
             )
 
     def on_start(self, env: simulo.LearningEnv) -> None:
-        self._joint_gears = torch.tensor(self.joint_gears, device=self.device, dtype=torch.float32)
+        self._joint_gears = torch.tensor(
+            [self.joint_gears[name] for name in self.robot.get_joint_names()],
+            device=self.device,
+            dtype=torch.float32,
+        )
         self._prev_actions = torch.zeros(
             (self.num_envs, self.action_dim), device=self.device, dtype=torch.float32
         )
@@ -253,6 +272,7 @@ class HumanoidTask(simulo.Task):
             self._up_vec,
             self._heading_vec,
         )
+        progress_speed = (potential - self._potential) / self.physics_steps_per_action
         rewards = _compute_rewards(
             self.up_weight,
             self.heading_weight,
@@ -261,9 +281,14 @@ class HumanoidTask(simulo.Task):
             self.dof_vel_scale,
             self.alive_reward_scale,
             self.death_cost,
-            potential - self._potential,
+            self.near_joint_limit_cost_scale,
+            self.progress_reward_weight,
+            self.progress_reward_speed_cap,
+            progress_speed,
             heading_projection,
             up_projection,
+            state.joint_positions,
+            state.soft_joint_position_limits,
             state.joint_velocities,
             self._prev_actions,
             self.reset_terminated,
