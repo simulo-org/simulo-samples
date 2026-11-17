@@ -124,7 +124,12 @@ Keep the success rule based on independent robot state and the task's command.
 
 ## Assets, licensing, attribution
 
-The catalog robot is supplied by Simulo. The sample code is available under the
-[MIT License](../../LICENSE).
+The `simulo/robot/jetbot:v2` catalog robot is an original Simulo model, released under the
+BSD 3-Clause License (Copyright (c) 2026, Simulo contributors). Its wheel and body dimensions are
+facts taken from the public JetBot Nano documentation at
+[jetbot.org](https://jetbot.org/master/bill_of_materials.html). The model includes no mesh or
+texture from that project or from any vendor.
+
+The sample code is available under the [MIT License](../../LICENSE).
 
 Sample code: Copyright (c) 2026 Simulo LLC.

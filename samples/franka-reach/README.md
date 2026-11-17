@@ -131,7 +131,11 @@ same task.
 
 ## Assets, licensing, attribution
 
-The catalog robot is supplied by Simulo. The sample code is available under the
-[MIT License](../../LICENSE).
+The `simulo/robot/franka-panda:v3` catalog robot is the Franka Emika Panda model from MuJoCo
+Menagerie (commit `0059d4335f8156206f63a35662313385f7ad6d74`), released under the Apache License
+2.0. Simulo converted it to USD and tuned its home pose, joint limits, drives, and friction for
+training. Menagerie derives the model from Franka Emika's public robot description.
+
+The sample code is available under the [MIT License](../../LICENSE).
 
 Sample code: Copyright (c) 2026 Simulo LLC.

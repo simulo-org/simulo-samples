@@ -53,6 +53,8 @@ than an interface: there is no API here whose compatibility a semantic version c
   learn to arrive.
 - Update the Cartpole, JetBot, and F1TENTH results from a staging run on 2026-10-06 with
   simulo 0.32.0.
+- Name the source and license of every catalog robot in each sample's "Assets,
+  licensing, attribution" section, and credit the upstream recipe that Humanoid follows.
 
 ### Removed
 

@@ -126,7 +126,9 @@ before retraining. Keep evaluation independent by reading the robot's final stat
 
 ## Assets, licensing, attribution
 
-The catalog robot is supplied by Simulo. The sample code is available under the
-[MIT License](../../LICENSE).
+The `simulo/robot/cartpole:v5` catalog robot is an original Simulo model, released under the
+BSD 3-Clause License (Copyright (c) 2026, Simulo contributors). It has no third-party source.
+
+The sample code is available under the [MIT License](../../LICENSE).
 
 Sample code: Copyright (c) 2026 Simulo LLC.

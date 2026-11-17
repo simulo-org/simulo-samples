@@ -170,7 +170,8 @@ for that comparison.
 
 ## Assets, licensing, attribution
 
-The catalog robot is supplied by Simulo.
+The `simulo/robot/cartpole:v5` catalog robot is an original Simulo model, released under the
+BSD 3-Clause License (Copyright (c) 2026, Simulo contributors). It has no third-party source.
 
 The sample code is available under the [MIT License](https://opensource.org/license/mit).
 

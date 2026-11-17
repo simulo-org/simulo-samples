@@ -156,7 +156,13 @@ before retraining. Keep evaluation independent by reading the robot's pose in `e
 
 ## Assets, licensing, attribution
 
-The catalog robot is supplied by Simulo. The sample code is available under the
-[MIT License](../../LICENSE).
+The `simulo/robot/humanoid:v2` catalog robot is the MuJoCo humanoid model, version 3.3.7, from
+DeepMind, released under the Apache License 2.0. The catalog carries the original model.
+
+The task's 75-value observation layout, fall termination, and PPO settings follow the humanoid
+training recipe of an open-source robot-learning framework released under the BSD 3-Clause
+License (Copyright (c) 2022-2026, the framework's Project Developers).
+
+The sample code is available under the [MIT License](../../LICENSE).
 
 Sample code: Copyright (c) 2026 Simulo LLC.

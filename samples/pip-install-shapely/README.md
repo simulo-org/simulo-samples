@@ -143,8 +143,13 @@ training. Keep every job file reading the same `DEMO_ZONE_CENTER_X` value.
 
 ## Assets, licensing, attribution
 
-The catalog robot is supplied by Simulo. The sample code is available under the
-[MIT License](../../LICENSE).
+The `simulo/robot/jetbot:v2` catalog robot is an original Simulo model, released under the
+BSD 3-Clause License (Copyright (c) 2026, Simulo contributors). Its wheel and body dimensions are
+facts taken from the public JetBot Nano documentation at
+[jetbot.org](https://jetbot.org/master/bill_of_materials.html). The model includes no mesh or
+texture from that project or from any vendor.
+
+The sample code is available under the [MIT License](../../LICENSE).
 
 [Shapely](https://pypi.org/project/shapely/) and [Humanize](https://pypi.org/project/humanize/)
 are external dependencies and are not included in this repository. Shapely is available under the

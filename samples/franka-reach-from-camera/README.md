@@ -212,7 +212,10 @@ shape to match. A policy trained with one camera setup will not work with anothe
 
 ## Assets, licensing, attribution
 
-The Franka Panda model is licensed under the Apache License 2.0.
+The `simulo/robot/franka-panda:v3` catalog robot is the Franka Emika Panda model from MuJoCo
+Menagerie (commit `0059d4335f8156206f63a35662313385f7ad6d74`), released under the Apache License
+2.0. Simulo converted it to USD and tuned its home pose, joint limits, drives, and friction for
+training. Menagerie derives the model from Franka Emika's public robot description.
 
 The PPO settings started from an Apache License 2.0 vision PPO configuration for
 a Panda cube task and were then tuned for this task.
