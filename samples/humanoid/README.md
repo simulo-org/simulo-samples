@@ -160,8 +160,8 @@ The `simulo/robot/humanoid:v2` catalog robot is the MuJoCo humanoid model, versi
 DeepMind, released under the Apache License 2.0. The catalog carries the original model.
 
 The task's 75-value observation layout, fall termination, and PPO settings follow the humanoid
-training recipe of an open-source robot-learning framework released under the BSD 3-Clause
-License (Copyright (c) 2022-2026, the framework's Project Developers).
+training recipe of Isaac Lab, released under the BSD 3-Clause License (Copyright (c)
+2022-2026, The Isaac Lab Project Developers).
 
 The sample code is available under the [MIT License](../../LICENSE).
 
