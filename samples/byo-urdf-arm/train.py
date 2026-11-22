@@ -15,15 +15,16 @@ from task import ByoArmTask, app
     timeout=8 * 60 * 60,
     retries=2,
 )
-def train(num_envs: int = 256, max_iterations: int = 1200) -> dict[str, Any]:
-    """Train the arm-reaching policy with PPO.
+def train(num_envs: int = 256, max_iterations: int = 1200, seed: int = 42) -> dict[str, Any]:
+    """Train the BYO-arm reaching policy with PPO.
 
     Args:
         num_envs: Number of parallel environments to simulate.
         max_iterations: Number of PPO policy-update iterations.
+        seed: The same seed repeats a run; a different seed gives an independent run.
 
     Returns:
-        A JSON-serializable dictionary with training statistics and the arm asset reference.
+        A JSON-serialisable dict with training ``stats`` and the org asset ref.
     """
     env = simulo.LearningEnv(
         task=ByoArmTask(),
@@ -31,9 +32,9 @@ def train(num_envs: int = 256, max_iterations: int = 1200) -> dict[str, Any]:
         device="cuda",
         env_spacing=1.5,
         headless=True,
-        seed=42,
+        seed=seed,
     )
-    trainer = simulo.RLTrainer(env=env, algorithm="PPO", device="cuda", seed=42)
+    trainer = simulo.RLTrainer(env=env, algorithm="PPO", device="cuda", seed=seed)
     try:
         stats = trainer.train(max_iterations=max_iterations)
         return {

@@ -13,9 +13,20 @@ import simulo
 # The cartpole robot - a validated, version-pinned global-catalog asset.
 # Capturing it at module level lets submit resolve this exact version before the
 # job runs; execution mounts it and the Task below consumes the same handle.
-cartpole = simulo.Asset.from_registry("simulo/robot/cartpole:v5")
+cartpole = simulo.Asset.from_registry("simulo/robot/cartpole:v7")
 
-app = simulo.App("cartpole", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10"))
+# Advanced: pick a different Simulo runtime with
+# App("name", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10"));
+# see the Runtimes docs.
+app = simulo.App("cartpole")
+_ENGINE_ACTION_MAPPING = app.runtime.runtime_id == "simulo/simulo-engine:2026.10"
+
+# Distance between neighboring copies. The cartpole:v7 rail is 8 m long (4 m each way from the
+# cart's start) and its stand reaches 3.84 m; the cart travels 3 m and the pole is 1 m tall. A
+# spacing of 9 m clears the rail with a 1 m gap, so copies in the viewer's grid never overlap.
+# Copies are independent worlds and every observation is env-local: a seeded CPU rollout gives the
+# same observations and rewards at 4 m and 9 m.
+ENV_SPACING_M = 9.0
 
 # The ONE module-level heavy import - deferred under the runtime guard so discovery
 # records it as a remote import instead of resolving it.
@@ -39,7 +50,7 @@ def _compute_rewards(
     """JIT-compiled reward kernel (the classic cartpole balance reward).
 
     ``@app.runtime.torch_jit`` is a no-op marker at submit (no ``torch`` locally) and
-    real ``torch.jit.script`` during execution, so this lives at module level and is
+    real ``torch.jit.script`` during execution - so this lives at module level and is
     still torch-free to *define* during discovery (its body never runs at submit).
     """
     pole_pos = pole_pos.squeeze()
@@ -65,7 +76,9 @@ class CartpoleTask(simulo.Task):
     """Balance a pole on a cart by applying horizontal forces to the cart.
 
     Observation (4-dim): pole angle, pole angular velocity, cart position, cart
-    velocity. Action (1-dim): scaled horizontal force on the cart.
+    velocity. Each one is a named policy input (see ``policy_input_schema``), so the
+    viewer's Input values panel shows them by name. Action (1-dim): scaled horizontal
+    force on the cart.
 
     Defined at module level: ``simulo.Task`` is a torch-free contract stand-in at
     submit and the real ``simulo.core.Task`` during execution, so the same class
@@ -74,18 +87,24 @@ class CartpoleTask(simulo.Task):
 
     observation_dim = 4
     action_dim = 1
-    action_channels = (
-        simulo.ActionChannel(
-            name="cart force",
-            joint="slider_to_cart",
-            kind="effort",
-            scale=100.0,
-        ),
-    )
-    engine_setup = {"motor_spec": "reference"}
+    if _ENGINE_ACTION_MAPPING:
+        action_channels = (
+            simulo.ActionChannel(
+                name="cart force",
+                joint="slider_to_cart",
+                kind="effort",
+                scale=100.0,
+            ),
+        )
+        engine_setup = {"motor_spec": "reference"}
 
     episode_length_s = 5.0
     max_cart_pos = 3.0  # [m]
+
+    # Spawn height of the robot in cartpole:v7.
+    # The stand's feet are 0.42 m below the robot pose, so the robot spawns 0.42 m up and the
+    # feet rest on the ground.
+    spawn_height = 0.42
     initial_pole_angle_range = (-0.25, 0.25)  # fraction of pi [rad]
 
     rew_scale_alive = 1.0
@@ -93,6 +112,17 @@ class CartpoleTask(simulo.Task):
     rew_scale_pole_pos = -1.0
     rew_scale_cart_vel = -0.01
     rew_scale_pole_vel = -0.005
+
+    # The policy reads these four values, in this order. The names appear in the
+    # viewer's Input values panel and in every checkpoint trained on this task.
+    policy_input_schema = simulo.PolicyInputSchema(
+        actor=(
+            simulo.PolicyInput(name="pole_position", shape=(1,)),
+            simulo.PolicyInput(name="pole_velocity", shape=(1,)),
+            simulo.PolicyInput(name="cart_position", shape=(1,)),
+            simulo.PolicyInput(name="cart_velocity", shape=(1,)),
+        ),
+    )
 
     # Framework-injected at runtime by ``simulo.core.Task`` / ``LearningEnv``
     # (declared here only so the type checker sees the names the methods read; the
@@ -115,7 +145,9 @@ class CartpoleTask(simulo.Task):
         )
         self.robot = simulo.Robot(
             asset=cartpole,
-            initial_pose=simulo.Pose(position=(0.0, 0.0, 2.0), orientation=(1.0, 0.0, 0.0, 0.0)),
+            initial_pose=simulo.Pose(
+                position=(0.0, 0.0, self.spawn_height), orientation=(1.0, 0.0, 0.0, 0.0)
+            ),
             joint_config=[
                 simulo.JointConfig(name="slider_to_cart", damping=10.0, effort_limit=400.0),
             ],
@@ -141,16 +173,21 @@ class CartpoleTask(simulo.Task):
         self._cart_dof_idx = self.robot.find_joints("slider_to_cart")
         self._pole_dof_idx = self.robot.find_joints("cart_to_pole")
 
-    def get_observations(self) -> torch.Tensor:
+    def get_policy_inputs(self) -> dict[str, torch.Tensor]:
         pole_idx = self._pole_dof_idx[0]
         cart_idx = self._cart_dof_idx[0]
         joint_pos = self.robot.state.joint_positions
         joint_vel = self.robot.state.joint_velocities
-        pole_pos = joint_pos[:, pole_idx].view(-1, 1)
-        pole_vel = joint_vel[:, pole_idx].view(-1, 1)
-        cart_pos = joint_pos[:, cart_idx].view(-1, 1)
-        cart_vel = joint_vel[:, cart_idx].view(-1, 1)
-        return torch.cat((pole_pos, pole_vel, cart_pos, cart_vel), dim=-1)
+        return {
+            "pole_position": joint_pos[:, pole_idx].view(-1, 1),
+            "pole_velocity": joint_vel[:, pole_idx].view(-1, 1),
+            "cart_position": joint_pos[:, cart_idx].view(-1, 1),
+            "cart_velocity": joint_vel[:, cart_idx].view(-1, 1),
+        }
+
+    def get_observations(self) -> torch.Tensor:
+        # The declared input order is the observation order.
+        return torch.cat(tuple(self.get_policy_inputs().values()), dim=-1)
 
     def get_rewards(self) -> torch.Tensor:
         joint_pos = self.robot.state.joint_positions
@@ -179,9 +216,10 @@ class CartpoleTask(simulo.Task):
         return terminated, truncated
 
     def apply_actions(self, actions: torch.Tensor) -> None:
-        # LearningEnv maps policy actions through the declared channel before this
-        # callback, matching the reference Cartpole task's direct effort target.
-        self.robot.set_joint_effort_target(actions, joint_ids=self._cart_dof_idx)
+        # Engine maps the declared channel before this callback. An older runtime calls it
+        # with the unscaled policy action and needs the reference force scale here.
+        effort = actions if _ENGINE_ACTION_MAPPING else actions * 100.0
+        self.robot.set_joint_effort_target(effort, joint_ids=self._cart_dof_idx)
 
     def reset_idx(self, env_ids: torch.Tensor) -> None:
         num_resets = len(env_ids)

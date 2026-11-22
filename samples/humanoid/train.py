@@ -15,7 +15,7 @@ with app.runtime.imports():
 
 
 def _ppo_overrides() -> dict[str, Any]:
-    """Return the PPO settings of the standard humanoid recipe that the trainer supports."""
+    """Return the supported parts of the reference humanoid skrl recipe."""
     return {
         "discount_factor": 0.99,
         "gae_lambda": 0.95,
@@ -25,10 +25,13 @@ def _ppo_overrides() -> dict[str, Any]:
         # Bound with partial: the trainer's config merge rejects keys inside the
         # empty learning_rate_scheduler_kwargs section, so kl_threshold rides here.
         "learning_rate_scheduler": partial(KLAdaptiveLR, kl_threshold=0.008),
+        # skrl 2 normalises observations with observation_preprocessor;
+        # state_preprocessor now acts only on the critic-state input.
         "observation_preprocessor": RunningStandardScaler,
         "value_preprocessor": RunningStandardScaler,
         "grad_norm_clip": 1.0,
         "ratio_clip": 0.2,
+        # skrl 2 clips the value loss whenever value_clip > 0.
         "value_clip": 0.2,
         "entropy_loss_scale": 0.0,
         "value_loss_scale": 2.0,
@@ -39,7 +42,7 @@ def _ppo_overrides() -> dict[str, Any]:
 
 
 def _scale_rewards(rewards, timestep: int, timesteps: int):
-    """Scale rewards by 0.01 before PPO updates, as the recipe does."""
+    """Apply the reference 0.01 reward scale before PPO updates."""
     del timestep, timesteps
     return rewards * 0.01
 
@@ -55,7 +58,7 @@ def _check_seed(seed: int) -> None:
 
 @app.job(
     type="train",
-    system=simulo.SystemType.TIER_2,
+    system=simulo.SystemType.TIER_1,
     timeout=8 * 60 * 60,
     retries=2,
 )
@@ -68,6 +71,7 @@ def train_humanoid(
         num_envs: Number of parallel environments to simulate. The default is 1024.
         max_iterations: Total PPO policy-update target. The default is 2500.
             A resumed run counts updates already completed toward this target.
+            Grade a larger budget across seeds before changing the default.
         seed: The same seed repeats a run; a different seed gives an independent run.
             It must be a whole number from 0 to 2**32 - 1.
 

@@ -17,7 +17,7 @@ a walk.
 
 ## Assets
 
-The task uses the version-pinned catalog asset `simulo/robot/humanoid:v2`. You do not need to
+The task uses the version-pinned catalog asset `simulo/robot/humanoid:v3`. You do not need to
 publish an asset for this sample.
 
 ## Files and APIs
@@ -63,8 +63,9 @@ simulo run samples/humanoid/train.py
 simulo policy list
 ```
 
-The defaults are 1,024 environments, 2,500 iterations, and seed 42. The training job asks for a
-Tier 2 GPU (A10G). Use the policy ID printed by training in the remaining commands.
+The defaults are 1,024 environments, 2,500 iterations, and seed 42. The same seed repeats a run on
+the same hardware, and `--seed <n>` gives an independent run. The training job asks for a Tier 1
+GPU (T4). Use the policy ID printed by training in the remaining commands.
 
 ### Evaluate
 
@@ -83,6 +84,9 @@ simulo run samples/humanoid/play.py --policy <policy-id>:best
 simulo recordings <job-id>
 ```
 
+Play records 20 seconds by default. Set the length with `--seconds` and the random seed with
+`--seed` (default 42).
+
 #### Try this
 
 - Train an independent run with another seed, for example
@@ -94,7 +98,8 @@ simulo recordings <job-id>
 
 The runs below used an earlier sample configuration. These historical results do not
 validate the current asset and runtime settings. Run preview and train a new policy
-before evaluation or playback; an earlier checkpoint may use a different model.
+before evaluation or playback; an earlier checkpoint may use a different model. The sample has
+changed since those runs: it now uses `humanoid:v3` and asks for a Tier 1 GPU instead of Tier 2.
 
 
 Staging runs on 2026-10-06 with `simulo 0.32.0` on a Tier 2 GPU produced the training and
@@ -156,8 +161,10 @@ before retraining. Keep evaluation independent by reading the robot's pose in `e
 
 ## Assets, licensing, attribution
 
-The `simulo/robot/humanoid:v2` catalog robot is the MuJoCo humanoid model, version 3.3.7, from
-DeepMind, released under the Apache License 2.0. The catalog carries the original model.
+The `simulo/robot/humanoid:v3` catalog robot is the MuJoCo humanoid model, version 3.3.7, from
+DeepMind, released under the Apache License 2.0. Simulo changed only how version 3 looks: one painted
+material per part and visual-only caps over the limb joints. Its bodies, joints, collision shapes,
+tendons, and actuators are the original model's.
 
 The task's 75-value observation layout, fall termination, and PPO settings follow the humanoid
 training recipe of Isaac Lab, released under the BSD 3-Clause License (Copyright (c)

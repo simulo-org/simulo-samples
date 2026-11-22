@@ -1,4 +1,4 @@
-"""Evaluate a reaching policy from the hand's final distance to its goal."""
+"""Evaluate a Franka reach policy against its final hand-to-target distance."""
 
 from __future__ import annotations
 

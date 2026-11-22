@@ -1,4 +1,4 @@
-"""Train a Cartpole balancing policy with PPO."""
+"""Train the Cartpole task."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from typing import Any
 
 import simulo
 
-from task import CartpoleTask, app
+from task import ENV_SPACING_M, CartpoleTask, app
 
 
 @app.job(
@@ -15,17 +15,17 @@ from task import CartpoleTask, app
     timeout=8 * 60 * 60,
     retries=2,
 )
-def train(num_envs: int = 4096, max_iterations: int = 200) -> dict[str, Any]:
+def train(num_envs: int = 4096, max_iterations: int = 200, seed: int = 42) -> dict[str, Any]:
     """Train Cartpole with PPO."""
     env = simulo.LearningEnv(
         task=CartpoleTask(),
         num_envs=num_envs,
         device="cuda",
-        env_spacing=4.0,
+        env_spacing=ENV_SPACING_M,
         headless=True,
-        seed=42,
+        seed=seed,
     )
-    trainer = simulo.RLTrainer(env=env, algorithm="PPO", device="cuda", seed=42)
+    trainer = simulo.RLTrainer(env=env, algorithm="PPO", device="cuda", seed=seed)
     try:
         stats = trainer.train(max_iterations=max_iterations)
         return {"num_envs": num_envs, **stats}

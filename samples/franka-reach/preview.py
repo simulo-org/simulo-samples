@@ -1,4 +1,4 @@
-"""Preview the Franka reach task and its action mapping before training."""
+"""Check the Franka reach task before training; this preview makes no policy."""
 
 import simulo
 

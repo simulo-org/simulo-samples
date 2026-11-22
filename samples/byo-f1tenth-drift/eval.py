@@ -1,4 +1,4 @@
-"""Evaluate whether a drifting policy stays on track while moving."""
+"""Evaluate a drifting policy for staying on the track while moving."""
 
 from __future__ import annotations
 

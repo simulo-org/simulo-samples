@@ -1,4 +1,4 @@
-"""Preview the JetBot task and its wheel action mapping before training."""
+"""Check the JetBot task before training; this preview makes no policy."""
 
 import simulo
 

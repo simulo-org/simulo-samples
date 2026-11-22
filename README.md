@@ -69,10 +69,10 @@ the assets it needs.
 <!-- BEGIN INDEX -->
 | Sample | Difficulty | Main lesson | Assets |
 | --- | --- | --- | --- |
-| [Cartpole](samples/cartpole/) | Introductory | Train a policy | `simulo/robot/cartpole:v5` |
-| [JetBot](samples/jetbot/) | Introductory | Train a policy | `simulo/robot/jetbot:v2` |
+| [Cartpole](samples/cartpole/) | Introductory | Train a policy | `simulo/robot/cartpole:v7` |
+| [JetBot](samples/jetbot/) | Introductory | Train a policy | `simulo/robot/jetbot:v9` |
 | [Franka reach](samples/franka-reach/) | Intermediate | Train a policy | `simulo/robot/franka-panda:v3` |
-| [Humanoid](samples/humanoid/) | Intermediate | Train a policy | `simulo/robot/humanoid:v2` |
+| [Humanoid](samples/humanoid/) | Intermediate | Train a policy | `simulo/robot/humanoid:v3` |
 | [Install a PyPI dependency](samples/pip-install-shapely/) | Intermediate | Bring your own dependency | `simulo/robot/jetbot:v2`, `simulo/simulo-engine:2026.10` |
 | [Bring your own F1TENTH-compatible car](samples/byo-f1tenth-drift/) | Intermediate | Bring your own robot | `robot/f1tenth:v1` |
 | [Bring your own URDF](samples/byo-urdf-arm/) | Intermediate | Bring your own robot | `robot/byo-urdf-arm:v1` |

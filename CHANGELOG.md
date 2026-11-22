@@ -16,9 +16,28 @@ than an interface: there is no API here whose compatibility a semantic version c
   task before training, evaluation scores a saved checkpoint against a sample-specific success
   rule, and play records a trained policy.
 - Document the preview, train, evaluate, and play lifecycle.
+- Franka reach adds `anomaly.py`, a training job that shows the anomaly guard. One reward term
+  divides by zero on the first step a policy puts the hand on the goal, the guard names the term
+  and stops training, and `--fixed` runs the same budget with the fix.
 
 ### Changed
 
+- Sync the Cartpole, JetBot, Franka reach, Humanoid, Bring your own URDF, and Bring your own
+  F1TENTH-compatible car samples with the current demo apps. Cartpole uses `cartpole:v7` with
+  wider copy spacing. JetBot uses `jetbot:v9` with a heading-and-speed success rule and trains
+  256 copies for 500 updates by default. Humanoid uses `humanoid:v3` and asks for a Tier 1 GPU.
+  Every training job takes `--seed`, every play job records one continuous rollout of `--seconds`
+  (20 by default), and tasks name their motors, and Cartpole, Franka reach, and Bring your own URDF
+  name their policy inputs, for the viewer. Task markers carry roles: Franka reach and Bring your
+  own URDF mark their goal with `role="goal"`, Franka reach marks its IK target with
+  `role="command"`, and JetBot, Humanoid, and the F1TENTH drift car mark their commanded direction
+  with `role="command"`, so the viewer draws each marker by its role. The markers are visual only.
+  They need the `simulo` 0.38.0 client or newer. The earlier run results stay as historical
+  evidence pending a complete new run.
+- `tools/validate_samples.py` accepts a named `env_spacing` that a sample's modules define as a
+  number, so training and evaluation can share one constant. It also accepts two optional
+  modules in a sample directory: `anomaly.py`, a second training job, and `track.py`, a helper.
+  Discovery packages `anomaly.py` too.
 - Update samples to the current catalog assets and a version-pinned runtime.
   Keep earlier run results as historical evidence pending a complete new run.
 

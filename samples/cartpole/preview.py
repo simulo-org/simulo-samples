@@ -1,4 +1,4 @@
-"""Preview the Cartpole task and its action mapping before training."""
+"""Preview the Cartpole task before training."""
 
 import simulo
 

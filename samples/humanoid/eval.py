@@ -1,4 +1,4 @@
-"""Evaluate whether a Humanoid policy stays upright and moves forward."""
+"""Evaluate a Humanoid policy for staying upright and moving forward."""
 
 from __future__ import annotations
 
@@ -26,7 +26,11 @@ def evaluate(
 
 @app.success
 def walked_forward(task):
-    """Count an episode when the robot stays upright and moves forward."""
+    """Count an episode when the robot stays upright and moves forward.
+
+    The rule does not check for stepping, so the motion can look like a shuffle or a
+    drag rather than a walk.
+    """
     upright = task.check("stayed upright to the time limit", task.survived())
     forward = task.check(
         "covered at least 1 m forward over the episode",

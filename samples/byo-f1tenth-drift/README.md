@@ -72,6 +72,9 @@ simulo run samples/byo-f1tenth-drift/train.py --num-envs 256 --max-iterations 50
 simulo policy list
 ```
 
+Training takes `--seed` (default 42). The same seed repeats a run on the same hardware, and a
+different seed gives an independent run.
+
 ### Evaluate
 
 ```bash
@@ -84,6 +87,9 @@ simulo run samples/byo-f1tenth-drift/eval.py --policy <policy-id>:best
 simulo run samples/byo-f1tenth-drift/play.py --policy <policy-id>:best
 simulo recordings <job-id>
 ```
+
+Play records 20 seconds by default. Set the length with `--seconds` and the random seed with
+`--seed` (default 42).
 
 #### Try this
 

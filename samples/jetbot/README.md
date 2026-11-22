@@ -14,7 +14,7 @@ wheel velocities.
 
 ## Assets
 
-The task uses the version-pinned catalog asset `simulo/robot/jetbot:v2`. The job fetches the
+The task uses the version-pinned catalog asset `simulo/robot/jetbot:v9`. The job fetches the
 robot from the catalog when it starts; you do not need to publish it.
 
 ## Files and APIs
@@ -45,20 +45,28 @@ simulo run samples/jetbot/train.py
 simulo policy list
 ```
 
+The defaults are 256 environments, 500 iterations, and seed 42. The same seed repeats a run on the
+same hardware, and `--seed <n>` gives an independent run.
+
 ### Evaluate
 
 ```bash
 simulo run samples/jetbot/eval.py --policy <policy-id>:best
 ```
 
-The success rule uses the robot's velocity and current command.
+An episode succeeds when, over its last 0.5 seconds, the robot faces within 30 degrees of the
+command and drives at least 0.05 m/s along it. The rule reads the robot's state and the task's
+command.
 
 ### Play
 
 ```bash
-simulo run samples/jetbot/play.py --policy <policy-id>:best --episodes 3
+simulo run samples/jetbot/play.py --policy <policy-id>:best
 simulo recordings <job-id>
 ```
+
+Play records 20 seconds by default. Set the length with `--seconds` and the random seed with
+`--seed` (default 42).
 
 #### Try this
 
@@ -71,7 +79,9 @@ simulo recordings <job-id>
 
 The runs below used an earlier sample configuration. These historical results do not
 validate the current asset and runtime settings. Run preview and train a new policy
-before evaluation or playback; an earlier checkpoint may use a different model.
+before evaluation or playback; an earlier checkpoint may use a different model. The sample has
+changed since those runs: it now uses `jetbot:v9`, trains 256 copies for 500 updates by default,
+and scores a different success rule.
 
 
 One staging run on 2026-10-06 with `simulo 0.32.0` produced the preview, training, and
@@ -124,7 +134,7 @@ Keep the success rule based on independent robot state and the task's command.
 
 ## Assets, licensing, attribution
 
-The `simulo/robot/jetbot:v2` catalog robot is an original Simulo model, released under the
+The `simulo/robot/jetbot:v9` catalog robot is an original Simulo model, released under the
 BSD 3-Clause License (Copyright (c) 2026, Simulo contributors). Its wheel and body dimensions are
 facts taken from the public JetBot Nano documentation at
 [jetbot.org](https://jetbot.org/master/bill_of_materials.html). The model includes no mesh or

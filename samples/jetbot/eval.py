@@ -1,4 +1,4 @@
-"""Evaluate whether a JetBot policy moves in its commanded direction."""
+"""Evaluate a JetBot policy for driving in its commanded direction."""
 
 from __future__ import annotations
 
@@ -25,10 +25,8 @@ def evaluate(
 
 
 @app.success
-def kept_moving(task):
-    """Count an episode when the robot moves in its commanded direction."""
-    command = task.commands
+def drove_along_command(task):
+    """Count an episode when the robot faced its command and drove along it for the last 0.5 s."""
     return task.check(
-        "moved at least 0.1 m/s in the commanded direction",
-        (task.robot.state.linear_velocity[:, :2] * command[:, :2]).sum(dim=-1) >= 0.1,
+        "faced and drove along the command for the last 0.5 s", task.drove_along_command()
     )

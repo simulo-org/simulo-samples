@@ -14,7 +14,7 @@ rule, and played back from a saved policy.
 
 ## Assets
 
-The task uses the version-pinned catalog asset `simulo/robot/cartpole:v5`. You do not need to
+The task uses the version-pinned catalog asset `simulo/robot/cartpole:v7`. You do not need to
 publish an asset for this sample.
 
 ## Files and APIs
@@ -47,6 +47,9 @@ simulo run samples/cartpole/train.py --num-envs 4096 --max-iterations 200
 simulo policy list
 ```
 
+Training takes `--seed` (default 42). The same seed repeats a run on the same hardware, and a
+different seed gives an independent run.
+
 Use the policy ID printed by training in the remaining commands.
 
 ### Evaluate
@@ -63,6 +66,9 @@ An episode succeeds when the pole remains within 10 degrees of upright until the
 simulo run samples/cartpole/play.py --policy <policy-id>:best
 simulo recordings <job-id>
 ```
+
+Play records 20 seconds by default. Set the length with `--seconds` and the random seed with
+`--seed` (default 42).
 
 #### Try this
 
@@ -126,7 +132,7 @@ before retraining. Keep evaluation independent by reading the robot's final stat
 
 ## Assets, licensing, attribution
 
-The `simulo/robot/cartpole:v5` catalog robot is an original Simulo model, released under the
+The `simulo/robot/cartpole:v7` catalog robot is an original Simulo model, released under the
 BSD 3-Clause License (Copyright (c) 2026, Simulo contributors). It has no third-party source.
 
 The sample code is available under the [MIT License](../../LICENSE).

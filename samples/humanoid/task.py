@@ -1,9 +1,11 @@
-"""Define a walking task for a 21-joint humanoid, following the standard humanoid recipe.
+"""Train a 21-DOF humanoid with an Engine locomotion reward adaptation.
 
-The task uses a 75-value observation, per-joint effort scales, a 15-second episode,
-and fall termination. Joint positions in the observation are measured from their
-defaults. The reward includes a near-joint-limit cost and caps its positive progress
-term at 0.15 m/s; this reward cap does not limit the robot's mechanical speed.
+The task keeps the public sample API torch-free during discovery. At execution it uses
+a 75-value observation layout, a 15-second episode, and fall termination.
+The effort gears come from MuJoCo's ``humanoid:v3`` model. The Engine public robot
+state supplies joint limits, so the reward also uses an explicit near-limit cost.
+Its positive progress reward caps at 0.15 m/s, enough to cover 2.25 m in a 15-second
+episode; the reward cap does not limit mechanical speed.
 """
 
 from __future__ import annotations
@@ -12,12 +14,15 @@ from typing import Tuple
 
 import simulo
 
-# The humanoid robot: a validated, version-pinned global-catalog asset.
-humanoid = simulo.Asset.from_registry("simulo/robot/humanoid:v2")
+# The humanoid robot — a validated, version-pinned global-catalog asset.
+humanoid = simulo.Asset.from_registry("simulo/robot/humanoid:v3")
 
-app = simulo.App("humanoid", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10"))
+# Advanced: pick a different Simulo runtime with
+# App("name", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10"));
+# see the Runtimes docs.
+app = simulo.App("humanoid")
 
-# The ONE module-level heavy import, deferred under the runtime guard so discovery
+# The ONE module-level heavy import — deferred under the runtime guard so discovery
 # records it as a remote import instead of resolving it.
 with app.runtime.imports():
     import torch  # noqa: F401  (resolved only in execution mode)
@@ -89,7 +94,7 @@ def _compute_rewards(
     prev_actions: torch.Tensor,
     reset_terminated: torch.Tensor,
 ) -> torch.Tensor:
-    """Calculate the dense reward with a near-joint-limit cost."""
+    """Calculate the Engine dense reward with an explicit near-joint-limit cost."""
     shaped_progress = progress_reward_weight * torch.clamp(progress, max=progress_reward_speed_cap)
     heading_reward = torch.where(
         heading_projection > 0.8,
@@ -124,7 +129,8 @@ class HumanoidTask(simulo.Task):
 
     Observation (75-dim): torso height, base-frame linear and angular velocities,
     yaw, roll, target angle, up and heading projections, joint positions and velocities,
-    and previous actions. Action (21-dim): per-joint efforts scaled by ``joint_gears``.
+    and previous actions. The reward uses public soft limits for a near-joint-limit cost.
+    Action (21-dim): per-joint efforts scaled by ``joint_gears``.
     """
 
     observation_dim = 75
@@ -132,10 +138,10 @@ class HumanoidTask(simulo.Task):
 
     episode_length_s = 15.0
     action_scale = 1.0
-    engine_setup = {"motor_spec": "reference", "catalog_version": "humanoid:v2"}
+    engine_setup = {"motor_spec": "reference", "catalog_version": "humanoid:v3"}
 
-    # Output torque per unit action from humanoid:v2's actuators.
-    # Resolve by name so each effort scale follows its joint.
+    # Output torque per unit action from humanoid:v3's source MJCF actuators.
+    # Resolve by name because the source tree order differs from the old USD.
     joint_gears = {
         "abdomen_z": 40.0,
         "abdomen_y": 40.0,
@@ -173,7 +179,7 @@ class HumanoidTask(simulo.Task):
     dof_vel_scale = 0.1
     angular_velocity_scale = 0.25
 
-    termination_height = 0.8  # [m]: torso height below this counts as "fallen"
+    termination_height = 0.8  # [m] — torso height below this counts as "fallen"
 
     # Framework-injected at runtime by ``simulo.core.Task`` / ``LearningEnv`` (declared
     # here only so the type checker sees the names the methods read; PEP 563 strings).
@@ -196,10 +202,16 @@ class HumanoidTask(simulo.Task):
         self.robot = simulo.Robot(
             asset=humanoid,
             initial_pose=simulo.Pose.identity(),
-            # The asset includes its floor; retain contacts within that asset.
+            # The MJCF includes its floor; retain contacts within that asset.
             articulation=simulo.ArticulationConfig(enable_self_collision=True),
         )
         scene.add(self.robot, at="/World/Robot")
+        # The heading command: role "command" and no color, so the viewer draws command
+        # chevrons in its own accent color.
+        self.command_marker = simulo.Visual.arrow(
+            name="command", length=0.6, radius=0.025, color=None, role="command"
+        )
+        scene.add(self.command_marker, at="/World/markers/command")
         if self._with_camera:
             scene.add(
                 simulo.Camera(
@@ -214,8 +226,18 @@ class HumanoidTask(simulo.Task):
             )
 
     def on_start(self, env: simulo.LearningEnv) -> None:
+        joint_names = self.robot.get_joint_names()
+        # Names for the viewer's Motors panel, in action order: the robot's own joint order,
+        # the order ``_joint_gears`` and ``apply_actions`` use. Each action is the share of that
+        # joint's gear torque, and ``apply_actions`` applies the gear. The channels declare no
+        # scale and no unit, so they only name
+        # the values and invent none. The engine reads the channels after this method runs.
+        self.action_channels = tuple(
+            simulo.ActionChannel(name=f"{joint} torque share", joint=joint, kind="command")
+            for joint in joint_names
+        )
         self._joint_gears = torch.tensor(
-            [self.joint_gears[name] for name in self.robot.get_joint_names()],
+            [self.joint_gears[name] for name in joint_names],
             device=self.device,
             dtype=torch.float32,
         )
@@ -229,6 +251,7 @@ class HumanoidTask(simulo.Task):
         self._heading_vec[:, 0] = 1.0
         self._targets = env.scene.env_origins.clone()
         self._targets[:, 0] += 1000.0
+        self._update_command_marker()
         self._potential = self._potential_at(self.robot.state.pose[:, :3])
 
     def _potential_at(self, position: torch.Tensor) -> torch.Tensor:
@@ -303,8 +326,8 @@ class HumanoidTask(simulo.Task):
         return terminated, truncated
 
     def apply_actions(self, actions: torch.Tensor) -> None:
-        # Trained policies can emit values outside the range. Clamp before scaling
-        # so the robot is not over-driven.
+        # Trained policies can emit values outside the range; clamp before scaling so the robot
+        # isn't over-driven.
         actions = torch.clamp(actions, -1.0, 1.0)
         self._prev_actions = actions.clone()
         scaled_efforts = self.action_scale * actions * self._joint_gears
@@ -320,3 +343,16 @@ class HumanoidTask(simulo.Task):
         self.robot.set_joint_state(joint_pos, joint_vel, env_ids=env_ids)
         self._prev_actions[env_ids] = 0.0
         self._potential[env_ids] = -1000.0 / self.physics_dt
+        self._update_command_marker()
+
+    def _update_command_marker(self) -> None:
+        position = self.robot.state.pose[:, :3].clone()
+        heading = self._targets[:, :2] - position[:, :2]
+        position[:, 2] += 0.5
+        half_yaw = torch.atan2(heading[:, 1], heading[:, 0]) / 2.0
+        zero = torch.zeros_like(half_yaw)
+        quaternion = torch.stack([torch.cos(half_yaw), zero, zero, torch.sin(half_yaw)], dim=-1)
+        self.command_marker.set_pose(position, quaternion)
+
+    def on_post_physics_step(self) -> None:
+        self._update_command_marker()

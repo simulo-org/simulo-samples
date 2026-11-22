@@ -15,11 +15,12 @@ import simulo
 # resolved against the caller's own org, not "simulo/...".
 byo_arm = simulo.Asset.from_registry("robot/byo-urdf-arm:v1")
 
-app = simulo.App(
-    "byo-urdf-arm", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10")
-)
+# Advanced: pick a different Simulo runtime with
+# App("name", runtime=simulo.Runtime.from_registry("simulo/simulo-engine:2026.10"));
+# see the Runtimes docs.
+app = simulo.App("byo-urdf-arm")
 
-# The ONE module-level heavy import, deferred under the runtime guard so discovery
+# The ONE module-level heavy import — deferred under the runtime guard so discovery
 # records it as a remote import instead of resolving it.
 with app.runtime.imports():
     import torch  # noqa: F401  (resolved only in execution mode)
@@ -36,7 +37,12 @@ def _compute_rewards(
     joint_vel: torch.Tensor,
     target_pos: torch.Tensor,
 ) -> torch.Tensor:
-    """Compute the arm reward from target accuracy, velocity, and settling."""
+    """JIT-compiled distance + velocity reward kernel.
+
+    ``@app.runtime.torch_jit`` is a no-op marker at submit (no ``torch`` locally) and
+    real ``torch.jit.script`` during execution — so this lives at module level and is
+    still torch-free to *define* during discovery (its body never runs at submit).
+    """
     pos_error = joint_pos - target_pos
     dist_sq = torch.sum(torch.square(pos_error), dim=-1)
     vel_sq = torch.sum(torch.square(joint_vel), dim=-1)
@@ -52,12 +58,16 @@ def _compute_rewards(
 
 
 class ByoArmTask(simulo.Task):
-    """Move a three-joint arm to a randomized joint-space target.
+    """Reach a randomized target joint configuration with your converted URDF arm.
 
-    Observation (12-dim): joint positions, velocities, target positions, and commanded
-    positions, each ordered ``shoulder_pan``, ``shoulder_lift``, ``elbow``. Action
-    (3-dim): the angle each of those joints should hold, from -1 to 1, scaled by
-    ``target_amplitude``.
+    Observation (12-dim): joint angles (3) + joint velocities (3) + target joint
+    angles (3) + commanded joint angles (3), ordered
+    ``[shoulder_pan, shoulder_lift, elbow]`` within each group. Action (3-dim): the
+    joint angle to command for the same three joints, scaled to the target range.
+
+    Defined at module level: ``simulo.Task`` is a torch-free contract stand-in at
+    submit and the real ``simulo.core.Task`` during execution, so the same class authors
+    lean and trains heavy.
     """
 
     observation_dim = 12
@@ -67,14 +77,71 @@ class ByoArmTask(simulo.Task):
     actuator_stiffness = 40.0  # [N m/rad]
     # The 5.0 value came from an empirical sweep of 1.1, 4.0, and 5.0 damping
     # with exact target commands. That sweep does not measure policy accuracy.
-    # Catalog robots use these task drive gains where the execution environment applies a
-    # task's configured joint stiffness and damping; otherwise they use asset damping.
-    actuator_damping = 5.0  # [N m s/rad]
+    # Catalog robots use these task drive gains only on runtimes that apply a
+    # task's configured joint stiffness and damping; older runtimes use asset damping.
+    # [N m s/rad]. The PD settles near (stiffness / damping) * error rad/s, so 14 keeps a
+    # 1 rad target change near the URDF's 3 rad/s rating; at 5 the 30 N m drives reached
+    # 15 to 33 rad/s once the engine stopped capping speed.
+    # An older runtime caps joint speed itself and keeps the swept 5.0.
+    # Detected from the Task base: only the Engine Task has ``update_markers``.
+    actuator_damping = 14.0 if hasattr(simulo.Task, "update_markers") else 5.0
 
     #: Per-episode target sampled uniformly in [-target_amplitude, +target_amplitude]
-    #: for each of the three joints, comfortably inside all three URDF joint limits
+    #: for each of the three joints — comfortably inside all three URDF joint limits
     #: (the narrowest is shoulder_lift at +-1.9 rad).
     target_amplitude = 1.0  # [rad]
+
+    # Names for the viewer's Input values and Motors panels. They name what the task already
+    # reads and applies, in the same order. Each action is the joint angle to hold; one action
+    # unit is ``target_amplitude`` (1.0) rad, so each channel's scale stays 1.0 and the engine
+    # passes the action through.
+    _JOINTS = ("shoulder_pan", "shoulder_lift", "elbow")
+    policy_input_schema = simulo.PolicyInputSchema(
+        actor=(
+            simulo.PolicyInput(
+                name="joint_position",
+                shape=(3,),
+                element_labels=(
+                    "shoulder pan angle (rad)",
+                    "shoulder lift angle (rad)",
+                    "elbow angle (rad)",
+                ),
+            ),
+            simulo.PolicyInput(
+                name="joint_velocity",
+                shape=(3,),
+                element_labels=(
+                    "shoulder pan speed (rad/s)",
+                    "shoulder lift speed (rad/s)",
+                    "elbow speed (rad/s)",
+                ),
+            ),
+            simulo.PolicyInput(
+                name="target_position",
+                shape=(3,),
+                element_labels=(
+                    "shoulder pan target (rad)",
+                    "shoulder lift target (rad)",
+                    "elbow target (rad)",
+                ),
+            ),
+            simulo.PolicyInput(
+                name="held_target",
+                shape=(3,),
+                element_labels=(
+                    "shoulder pan held angle (rad)",
+                    "shoulder lift held angle (rad)",
+                    "elbow held angle (rad)",
+                ),
+            ),
+        ),
+    )
+    action_channels = tuple(
+        simulo.ActionChannel(
+            name=f"{joint.replace('_', ' ')} angle target", joint=joint, kind="position"
+        )
+        for joint in _JOINTS
+    )
 
     rew_scale_distance = -1.0
     rew_scale_velocity = -0.01
@@ -94,13 +161,17 @@ class ByoArmTask(simulo.Task):
         self._with_camera = with_camera
 
     def build(self, scene: simulo.Scene) -> None:
-        scene.add(simulo.Terrain.plane(name="ground"), at="/World/ground", per_environment=False)
+        scene.add(
+            simulo.Terrain.plane(name="ground"),
+            at="/World/ground",
+            per_environment=False,
+        )
         scene.add(
             simulo.Light.dome(name="light", intensity=2000.0, color=(0.75, 0.75, 0.75)),
             at="/World/Light",
             per_environment=False,
         )
-        # Your converted URDF arm (fixed base, bolted at the origin).
+        # Your converted URDF arm (fixed base — bolted at the origin).
         self.robot = simulo.Robot(
             asset=byo_arm,
             initial_pose=simulo.Pose.identity(),
@@ -112,6 +183,17 @@ class ByoArmTask(simulo.Task):
             },
         )
         scene.add(self.robot, at="/World/Arm")
+        # The goal role and no color: the viewer draws a goal by its role. The outline line
+        # below stays a plain guide line.
+        self.goal_marker = simulo.Visual.sphere("goal", radius=0.02, color=None, role="goal")
+        self.goal_arm = simulo.Visual.line(
+            "goal_arm",
+            points=[(0.0, 0.0, 0.0)] * 4,
+            width=0.008,
+            color=(0.2, 1.0, 0.35),
+        )
+        scene.add(self.goal_marker, at="/World/markers/goal")
+        scene.add(self.goal_arm, at="/World/markers/goal_arm")
         if self._with_camera:
             scene.add(
                 simulo.Camera(
@@ -135,10 +217,17 @@ class ByoArmTask(simulo.Task):
         self._position_targets = self.robot.state.joint_positions[:, self._joint_ids].clone()
         self._randomize_target(torch.arange(self.num_envs, device=self.device))
 
+    def get_policy_inputs(self) -> dict[str, torch.Tensor]:
+        return {
+            "joint_position": self.robot.state.joint_positions[:, self._joint_ids],
+            "joint_velocity": self.robot.state.joint_velocities[:, self._joint_ids],
+            "target_position": self.target,
+            "held_target": self._position_targets,
+        }
+
     def get_observations(self) -> torch.Tensor:
-        joint_pos = self.robot.state.joint_positions[:, self._joint_ids]
-        joint_vel = self.robot.state.joint_velocities[:, self._joint_ids]
-        return torch.cat([joint_pos, joint_vel, self.target, self._position_targets], dim=-1)
+        # The declared input order is the observation order.
+        return torch.cat(tuple(self.get_policy_inputs().values()), dim=-1)
 
     def get_rewards(self) -> torch.Tensor:
         return _compute_rewards(
@@ -175,8 +264,31 @@ class ByoArmTask(simulo.Task):
         self._randomize_target(env_ids)
 
     def _randomize_target(self, env_ids: torch.Tensor) -> None:
-        """Sample each joint's target uniformly from -target_amplitude to +target_amplitude."""
+        """Sample a new per-joint target angle, uniform in +-target_amplitude."""
         n = len(env_ids)
         self.target[env_ids] = (
             torch.rand((n, 3), device=self.device) * 2.0 - 1.0
         ) * self.target_amplitude
+        self._update_goal_marker()
+
+    def _update_goal_marker(self) -> None:
+        """Draw the target configuration of the demo README's three-link URDF."""
+        pan, lift, elbow = self.target.unbind(dim=-1)
+        # Link origins and lengths from byo-urdf-arm/robot.urdf. The desired
+        # outline is visual data only; no robot state is written to compute it.
+        points = torch.zeros((self.num_envs, 4, 3), device=self.device)
+        points[:, :, 2] = 0.06
+        points[:, 1:, 2] += 0.12
+        for index, length, angle in ((2, 0.12, lift), (3, 0.09, lift + elbow)):
+            delta = torch.stack(
+                [
+                    length * torch.sin(angle) * torch.cos(pan),
+                    length * torch.sin(angle) * torch.sin(pan),
+                    length * torch.cos(angle),
+                ],
+                dim=-1,
+            )
+            points[:, index] = points[:, index - 1] + delta
+        points += self.robot.state.pose[:, None, :3]
+        self.goal_arm.set_points(points)
+        self.goal_marker.set_pose(points[:, -1])

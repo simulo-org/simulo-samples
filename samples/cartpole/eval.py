@@ -1,4 +1,4 @@
-"""Evaluate whether a Cartpole policy balances the pole to the time limit."""
+"""Evaluate a Cartpole policy by balancing the pole to the time limit."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import math
 
 import simulo
 
-from task import CartpoleTask, app
+from task import ENV_SPACING_M, CartpoleTask, app
 
 
 @app.job(type="eval", system=simulo.SystemType.TIER_1, timeout=8 * 60 * 60)
@@ -17,7 +17,12 @@ def evaluate(
     actions: str = "best",
 ):
     return simulo.evaluate(
-        CartpoleTask(), policy, episodes=episodes, num_envs=num_envs, actions=actions
+        CartpoleTask(),
+        policy,
+        episodes=episodes,
+        num_envs=num_envs,
+        actions=actions,
+        env_spacing=ENV_SPACING_M,
     )
 
 

@@ -25,6 +25,8 @@ to publish an asset for this sample.
 - `train.py` declares the `train_franka_reach` PPO job.
 - `eval.py` measures the hand's final distance from the goal.
 - `play.py` plays a saved checkpoint with a camera and records the rollout.
+- `anomaly.py` declares a second training job: reach with one extra reward term that divides by
+  zero, and the anomaly guard that catches it.
 - `.simuloignore` excludes local files from submitted packages.
 
 The task reads the hand with `hand_position()` and sends Cartesian targets through
@@ -46,6 +48,9 @@ simulo run samples/franka-reach/train.py --num-envs 2048 --max-iterations 1500
 simulo policy list
 ```
 
+Training takes `--seed` (default 42). The same seed repeats a run on the same hardware, and a
+different seed gives an independent run.
+
 ### Evaluate
 
 ```bash
@@ -61,6 +66,9 @@ simulo run samples/franka-reach/play.py --policy <policy-id>:best
 simulo recordings <job-id>
 ```
 
+Play records 20 seconds by default. Set the length with `--seconds` and the random seed with
+`--seed` (default 42).
+
 #### Try this
 
 - Run `simulo run samples/franka-reach/preview.py --checks action-map` to inspect how three
@@ -68,6 +76,24 @@ simulo recordings <job-id>
 - Tighten the 5 cm radius in `eval.py` to 2 cm and evaluate the same policy without retraining.
   Restore the original rule, then compare checkpoints with
   `simulo run samples/franka-reach/eval.py --policy <policy-id>:best --compare <policy-id>:latest`.
+
+### Catch a reward mistake
+
+`anomaly.py` adds a reward term, `near_goal`, that pays `0.01 / remaining`, where `remaining` is the
+hand's distance to a 5 mm success sphere, clamped at 0. It divides by zero on the first step a
+policy puts the hand on a goal. The anomaly guard, `simulo.callbacks.DebugOnAnomaly`, catches the
+infinite reward, names the `near_goal` term, keeps a capture of the steps before it, and stops
+training after the last checkpoint. `--fixed` adds an epsilon and trains the same budget with no
+anomaly.
+
+```bash
+simulo run samples/franka-reach/anomaly.py --num-envs 256 --max-iterations 300
+simulo run samples/franka-reach/anomaly.py --num-envs 256 --max-iterations 300 --fixed
+simulo recordings <job-id>
+```
+
+This job is a demonstration of the guard. It is not the sample's training job, and the catalog
+lists only the job of `train.py`.
 
 ## What to expect
 

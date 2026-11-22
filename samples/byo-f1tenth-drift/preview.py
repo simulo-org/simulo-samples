@@ -1,4 +1,4 @@
-"""Preview the F1TENTH drift task and action mapping before training."""
+"""Check the F1TENTH drift task before training; this preview makes no policy."""
 
 import simulo
 
