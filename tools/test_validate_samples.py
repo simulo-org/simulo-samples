@@ -50,6 +50,19 @@ class ValidateDirectoriesTests(unittest.TestCase):
 
         validate_samples.validate_directories([{"slug": "example", "published": False}])
 
+    def test_accepts_the_optional_anomaly_and_helper_modules(self) -> None:
+        self.sample_directory(validate_samples.SAMPLE_FILES | {"anomaly.py", "track.py"})
+
+        validate_samples.validate_directories([{"slug": "example", "published": False}])
+
+    def test_rejects_a_file_outside_the_sample_and_optional_sets(self) -> None:
+        self.sample_directory(validate_samples.SAMPLE_FILES | {"notes.py"})
+
+        with self.assertRaisesRegex(
+            validate_samples.ValidationError, r"unexpected notes.py; expected .*optionally"
+        ):
+            validate_samples.validate_directories([{"slug": "example", "published": False}])
+
 
 class EvaluationValidationTests(unittest.TestCase):
     def test_finds_calls_but_not_comments_or_strings(self) -> None:
@@ -180,6 +193,40 @@ class EnvSpacingValidationTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(
             validate_samples.ValidationError, r"samples/example/task.py trains with env_spacing=7"
+        ):
+            self.validate()
+
+    def test_reads_a_named_spacing_the_task_module_defines(self) -> None:
+        train = TRAIN_WITH_SPACING.format(spacing="SPACING_M")
+        task = "SPACING_M = 9.0\n"
+        self.write_sample(train=train, task=task, eval_keywords=", env_spacing=SPACING_M")
+        self.validate()
+
+        self.write_sample(train=train, task=task, eval_keywords=", env_spacing=4.0")
+        with self.assertRaisesRegex(
+            validate_samples.ValidationError,
+            r"samples/example/train.py trains with env_spacing=9 but "
+            r"samples/example/eval.py evaluates with env_spacing=4",
+        ):
+            self.validate()
+
+    def test_reads_a_named_spacing_built_from_other_constants(self) -> None:
+        task = "CELL = 2.5\nSPACING = 4 * CELL + 1.0\n"
+        self.write_sample(
+            train=TRAIN_WITH_SPACING.format(spacing="SPACING"),
+            task=task,
+            eval_keywords=", env_spacing=11.0",
+        )
+        self.validate()
+
+    def test_rejects_a_named_spacing_that_is_not_a_positive_number(self) -> None:
+        self.write_sample(
+            train=TRAIN_WITH_SPACING.format(spacing="SPACING"),
+            task="SPACING = -1.0\n",
+            eval_keywords=", env_spacing=4.0",
+        )
+        with self.assertRaisesRegex(
+            validate_samples.ValidationError, r"sets env_spacing to something other than a positive"
         ):
             self.validate()
 

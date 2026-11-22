@@ -66,6 +66,11 @@ SAMPLE_FILES = {
     EVAL_FILE,
     PLAY_FILE,
 }
+# A sample may add modules beside those. `anomaly.py` is a second training job that shows the
+# anomaly guard catching a reward mistake; the catalog row still lists only the job of
+# train.py. `track.py` is a helper module that task.py imports.
+ANOMALY_FILE = "anomaly.py"
+OPTIONAL_SAMPLE_FILES = {ANOMALY_FILE, "track.py"}
 IGNORED_SAMPLE_ENTRIES = {"__pycache__", ".simulo"}
 SLUG_PATTERN = re.compile(r"[a-z0-9][a-z0-9-]*\Z")
 # The kinds `simulo asset publish --kind` accepts. A catalog reference is
@@ -205,9 +210,11 @@ def validate_directories(entries: list[dict[str, Any]]) -> None:
         # ignored by git and neither is part of the sample.
         present = {path.name for path in directory.iterdir()} - IGNORED_SAMPLE_ENTRIES
         missing = sorted(SAMPLE_FILES - present)
-        unexpected = sorted(present - SAMPLE_FILES)
+        unexpected = sorted(present - SAMPLE_FILES - OPTIONAL_SAMPLE_FILES)
         if missing or unexpected:
             expected = ", ".join(sorted(SAMPLE_FILES))
+            if OPTIONAL_SAMPLE_FILES:
+                expected += f" and optionally {', '.join(sorted(OPTIONAL_SAMPLE_FILES))}"
             actual = ", ".join(sorted(present)) or "(empty)"
             details = []
             if missing:
@@ -215,8 +222,7 @@ def validate_directories(entries: list[dict[str, Any]]) -> None:
             if unexpected:
                 details.append(f"unexpected {', '.join(unexpected)}")
             errors.append(
-                f"samples/{slug}/: {'; '.join(details)}; expected exactly {expected}; "
-                f"found {actual}"
+                f"samples/{slug}/: {'; '.join(details)}; expected {expected}; found {actual}"
             )
         for file_name in present:
             if not (directory / file_name).is_file():
@@ -274,27 +280,69 @@ def validate_evaluations(entries: list[dict[str, Any]]) -> None:
         )
 
 
+def module_numbers(directory: Path) -> dict[str, ast.expr]:
+    """Module-level `NAME = <expression>` assignments across a sample's Python files."""
+    assignments: dict[str, ast.expr] = {}
+    for path in sorted(directory.glob("*.py")):
+        for node in parse_python(path).body:
+            if (
+                isinstance(node, ast.Assign)
+                and len(node.targets) == 1
+                and isinstance(node.targets[0], ast.Name)
+            ):
+                assignments.setdefault(node.targets[0].id, node.value)
+    return assignments
+
+
+def evaluate_number(
+    node: ast.expr, names: dict[str, ast.expr], seen: tuple[str, ...] = ()
+) -> float:
+    """A number from literals, module constants, and + - * / between them."""
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        return float(node.value)
+    if isinstance(node, ast.Name) and node.id in names and node.id not in seen:
+        return evaluate_number(names[node.id], names, (*seen, node.id))
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+        value = evaluate_number(node.operand, names, seen)
+        return -value if isinstance(node.op, ast.USub) else value
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+        left = evaluate_number(node.left, names, seen)
+        right = evaluate_number(node.right, names, seen)
+        if isinstance(node.op, ast.Add):
+            return left + right
+        if isinstance(node.op, ast.Sub):
+            return left - right
+        if isinstance(node.op, ast.Mult):
+            return left * right
+        return left / right
+    raise ValueError("not a number")
+
+
 def spacing_keyword(call: ast.Call, path: Path, default: float | None = None) -> float:
-    """The literal env_spacing a call passes, or `default` when it passes none."""
+    """The env_spacing a call passes, or `default` when it passes none.
+
+    The value is a number, or a module-level constant of the sample built from numbers, so
+    training and evaluation can share one named spacing.
+    """
     location = f"{path.relative_to(ROOT)}:{call.lineno}"
     if any(keyword.arg is None for keyword in call.keywords):
         fail(
             f"{location} passes **keyword arguments, so its env_spacing cannot be read "
-            "without running it; pass env_spacing=<number> directly"
+            "without running it; pass env_spacing=<number>"
         )
     for keyword in call.keywords:
         if keyword.arg != "env_spacing":
             continue
-        value = keyword.value
-        if (
-            isinstance(value, ast.Constant)
-            and type(value.value) in (int, float)
-            and value.value > 0
-        ):
-            return float(value.value)
+        try:
+            value = evaluate_number(keyword.value, module_numbers(path.parent))
+        except (ValueError, ZeroDivisionError):
+            value = 0.0
+        if value > 0:
+            return value
         fail(
             f"{location} sets env_spacing to something other than a positive number, so it "
-            "cannot be compared with the other entry point; write the number itself"
+            "cannot be compared with the other entry point; write the number itself, or a "
+            "module-level constant made of numbers"
         )
     if default is None:
         fail(
@@ -597,6 +645,36 @@ def discover(entries: list[dict[str, Any]]) -> None:
                 print(f"Packaged {entry['slug']} job {job!r} of type {job_type!r}.")
             finally:
                 shutil.rmtree(package_dir, ignore_errors=True)
+
+            anomaly_path = entry_path.parent / ANOMALY_FILE
+            if anomaly_path.is_file():
+                try:
+                    checked += 1
+                    result = subprocess.run(
+                        [executable, "run", str(anomaly_path.relative_to(ROOT))],
+                        cwd=ROOT,
+                        env=environment,
+                        text=True,
+                        capture_output=True,
+                        check=False,
+                    )
+                    if result.returncode != 0:
+                        fail(
+                            f"discovery failed for {entry['slug']}/{ANOMALY_FILE} with exit "
+                            f"{result.returncode}: {result.stderr.strip() or result.stdout.strip()}"
+                        )
+                    jobs = _packaged_jobs(package_dir)
+                    job_types = [
+                        job.get("type") if isinstance(job, dict) else None for job in jobs.values()
+                    ]
+                    if job_types != ["train"]:
+                        fail(
+                            f"{entry['slug']}/{ANOMALY_FILE} must declare one training job, "
+                            f"found {job_types}"
+                        )
+                    print(f"Packaged {entry['slug']} anomaly job {next(iter(jobs))!r}.")
+                finally:
+                    shutil.rmtree(package_dir, ignore_errors=True)
 
             eval_path = entry_path.parent / EVAL_FILE
             if eval_path.is_file():
