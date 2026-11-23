@@ -90,6 +90,25 @@ def _track_measure(pos_x: torch.Tensor, pos_y: torch.Tensor, straight: float) ->
     return torch.where(in_turn, turn_dist, straight_dist)
 
 
+def _spawn_lateral_range(
+    line_radius: float,
+    corner_in_radius: float,
+    corner_out_radius: float,
+    noise: float,
+    margin: float,
+) -> Tuple[float, float]:
+    """Signed spawn offset range ``(low, high)``, perpendicular to the racing line.
+
+    Positive is toward the track's inside. Along the whole line (it runs counter-clockwise)
+    ``_track_measure`` equals ``line_radius - offset``, so keeping the measure in
+    ``[corner_in_radius + margin, corner_out_radius - margin]`` bounds the offset, and ``noise``
+    caps it on each side.
+    """
+    toward_inside = min(noise, line_radius - corner_in_radius - margin)
+    toward_outside = min(noise, corner_out_radius - margin - line_radius)
+    return -toward_outside, toward_inside
+
+
 def _racing_line_perimeter(straight: float, line_radius: float) -> float:
     """Length of the racing line: two straights and two half-circle turns."""
     return 4.0 * straight + 2.0 * math.pi * line_radius
@@ -413,7 +432,9 @@ class F1TenthDriftTask(simulo.Task):
     path_height = 0.02  # [m] — planned-path height above the ground
 
     # -- Domain randomization (spawn pose + periodic push only — see module docstring) -
-    spawn_pos_noise = 0.5  # [m]
+    spawn_pos_noise = 0.5  # [m] — spawn offset across the racing line, either side
+    # [m] — spawn distance kept from each corridor bound, plus half the car width
+    spawn_edge_margin = 0.15
     spawn_yaw_noise = 1.0  # [rad]
 
     # A single fixed ~0.4s interval, a simplification of upstream's two-tier push
@@ -692,8 +713,19 @@ class F1TenthDriftTask(simulo.Task):
         s = torch.rand(n, device=self.device) * perimeter
         x, y, yaw = _racing_line_pose(s, straight, line_radius)
 
-        x = x + (torch.rand(n, device=self.device) * 2.0 - 1.0) * self.spawn_pos_noise
-        y = y + (torch.rand(n, device=self.device) * 2.0 - 1.0) * self.spawn_pos_noise
+        # Offset across the line (its left normal), never along x and y independently: in a
+        # corner, independent x and y noise can reach 0.7 m inward and spawn the car outside
+        # the corridor, which `get_dones` then ends on its first step.
+        low, high = _spawn_lateral_range(
+            line_radius,
+            self.corner_in_radius,
+            self.corner_out_radius,
+            self.spawn_pos_noise,
+            self.spawn_edge_margin + self.base_width / 2.0,
+        )
+        lateral = low + torch.rand(n, device=self.device) * (high - low)
+        x = x - lateral * torch.sin(yaw)
+        y = y + lateral * torch.cos(yaw)
         yaw = yaw + (torch.rand(n, device=self.device) * 2.0 - 1.0) * self.spawn_yaw_noise
 
         # x, y above are this env's own LOCAL track coordinates; shift into WORLD

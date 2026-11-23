@@ -86,6 +86,10 @@ than an interface: there is no API here whose compatibility a semantic version c
 
 - Every job requests its GPU with a `system=simulo.SystemType` tier instead of the removed
   `@app.job(gpu=...)` parameter, which the current client no longer accepts.
+- Bring your own F1TENTH-compatible car spawns the car inside the track corridor. The spawn
+  offset is now across the racing line and keeps 0.15 m plus half the car width from each
+  corridor edge. Before, independent x and y noise could place the car outside the corridor in a
+  corner, and that episode ended as "car left the track" on its first step.
 
 ## [2026.09.1] - 2026-09-06
 
