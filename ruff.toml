@@ -11,9 +11,10 @@ select = ["E", "F", "I", "UP", "B"]
 [lint.per-file-ignores]
 "samples/*/*.py" = ["UP006", "UP035"]
 
-# A sample's train.py imports its application and task from task.py next to it.
+# A sample's train.py imports its application and task from task.py next to it, and a task may
+# import a helper module such as track.py.
 [lint.isort]
-known-first-party = ["task"]
+known-first-party = ["task", "track"]
 
 [format]
 quote-style = "double"

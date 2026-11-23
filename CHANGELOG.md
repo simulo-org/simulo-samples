@@ -19,6 +19,9 @@ than an interface: there is no API here whose compatibility a semantic version c
 - Franka reach adds `anomaly.py`, a training job that shows the anomaly guard. One reward term
   divides by zero on the first step a policy puts the hand on the goal, the guard names the term
   and stops training, and `--fixed` runs the same budget with the fix.
+- F1TENTH lidar racing. A race car learns to drive laps of tracks it has never seen, steering from
+  a lidar scan alone, and evaluation drives 16 held-out tracks. It uses the F1TENTH car in
+  `assets/robot/f1tenth/`.
 
 ### Changed
 

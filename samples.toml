@@ -125,3 +125,20 @@ learning_goal = "Balance a pole through a camera"
 # Rounded from 36.8 minutes: T4, 550 updates, job 0c9403bf-6121-4cc8-a929-e404516e97a4.
 runtime_minutes = 37
 published = true
+
+[[samples]]
+slug = "f1tenth-lidar"
+title = "F1TENTH lidar racing"
+robot = "Your own F1TENTH-compatible race car"
+task = "Train a race car to drive laps of tracks it has never seen, steering from a lidar scan alone."
+concepts = ["simulo asset publish", "RayCaster lidar", "procedural tracks", "held-out evaluation", "named policy inputs", "command markers"]
+assets = ["robot/f1tenth:v1"]
+jobs = ["train"]
+gpu = true
+difficulty = "advanced"
+learning_goal = "Generalize from a range sensor"
+# The 18 minutes is a local RTX 3090 run of the default 400-update budget, which the README
+# labels as local. The platform run, job job_successful-drywall-3ge1tm on a T4, trained a
+# shorter 80-update budget in 382 seconds.
+runtime_minutes = 18
+published = true
