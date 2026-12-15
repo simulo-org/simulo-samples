@@ -77,6 +77,9 @@ SLUG_PATTERN = re.compile(r"[a-z0-9][a-z0-9-]*\Z")
 # `[<publisher>/]<kind>/<name>:v<N>`, so a directory at `assets/<kind>/<name>/`
 # maps onto the reference a sample declares without any further bookkeeping.
 ASSET_KINDS = ("robot", "world", "prop")
+# Every kind a catalog reference may name. Demonstrations and models come from a publisher's
+# catalog, such as `simulo/model/smolvla:v1`; this repository ships no files for them.
+CATALOG_KINDS = (*ASSET_KINDS, "demonstrations", "model")
 # The file formats the platform starts an asset package from. Each asset
 # directory keeps exactly one of these at its own root, beside the meshes and
 # other files it references, so `--entry <file>` is always a bare filename.
@@ -396,11 +399,26 @@ def evaluation_env_spacing(directory: Path) -> float:
     return spacing_keyword(calls[0], path, default=EVALUATE_DEFAULT_ENV_SPACING)
 
 
+def trains_from_demonstrations(directory: Path) -> bool:
+    """Whether training reads recorded frames with simulo.ILTrainer and builds no environment.
+
+    Such a job lays out no environments, so there is no training spacing for evaluation to match.
+    """
+    if not calls_named(parse_python(directory / ENTRY_FILE), "ILTrainer"):
+        return False
+    return not any(
+        calls_named(parse_python(path), "LearningEnv")
+        for path in (directory / ENTRY_FILE, directory / "task.py")
+    )
+
+
 def validate_env_spacing(entries: list[dict[str, Any]]) -> None:
     """Evaluation must lay environments out exactly as training did."""
     mismatches = []
     for entry in present_entries(entries):
         directory = SAMPLES_DIR / entry["slug"]
+        if trains_from_demonstrations(directory):
+            continue
         trained, training_path = training_env_spacing(directory)
         evaluated = evaluation_env_spacing(directory)
         if trained != evaluated:
@@ -443,8 +461,8 @@ def parse_asset_reference(reference: str, label: str) -> tuple[str, str, bool] |
     else:
         fail(f"{label} must read [<publisher>/]<kind>/<name>:v<N>: {reference}")
 
-    if kind not in ASSET_KINDS:
-        fail(f"{label} names the kind {kind!r}, which is not one of: {', '.join(ASSET_KINDS)}")
+    if kind not in CATALOG_KINDS:
+        fail(f"{label} names the kind {kind!r}, which is not one of: {', '.join(CATALOG_KINDS)}")
     return kind, name, publisher_omitted
 
 
@@ -594,6 +612,52 @@ def _packaged_jobs(package_root: Path) -> dict[str, Any]:
     return jobs
 
 
+#: What `simulo run` prints when it refuses an ILTrainer job because no imitation-learning
+#: runtime answers, as on any offline run. The client reads the loaded app's jobs first, so this
+#: refusal proves the file loaded and declared an ILTrainer job.
+IL_RUNTIME_UNAVAILABLE = "IL training is not available in this Simulo runtime yet."
+
+
+def declared_job_names(path: Path) -> list[str]:
+    """The names of the module-level functions an entry file decorates with `@<app>.job(...)`."""
+    return sorted(
+        node.name
+        for node in parse_python(path).body
+        if isinstance(node, ast.FunctionDef)
+        and any(
+            isinstance(decorator, ast.Call)
+            and isinstance(decorator.func, ast.Attribute)
+            and decorator.func.attr == "job"
+            for decorator in node.decorator_list
+        )
+    )
+
+
+def refused_as_imitation(entry_path: Path, result: subprocess.CompletedProcess[str]) -> bool:
+    """Whether an offline run refused a demonstrations-trained sample only for its ILTrainer job."""
+    output = f"{result.stdout}\n{result.stderr}"
+    return trains_from_demonstrations(entry_path.parent) and IL_RUNTIME_UNAVAILABLE in output
+
+
+def _discovered_training_jobs(
+    slug: str, entry_path: Path, package_dir: Path, result: subprocess.CompletedProcess[str]
+) -> dict[str, Any]:
+    """The jobs an offline `simulo run` of a sample's entry file declared."""
+    if result.returncode == 0:
+        # The client refuses a file that declares no job or more than one, so a zero exit
+        # means exactly one. The caller compares it with the catalog row.
+        return _packaged_jobs(package_dir)
+    if refused_as_imitation(entry_path, result):
+        # No offline run packages an ILTrainer job, so the declaration is read from the
+        # file instead of from a package manifest.
+        print(f"{slug}: the client loads but does not package an ILTrainer job offline.")
+        return {name: {"type": "train"} for name in declared_job_names(entry_path)}
+    fail(
+        f"discovery failed for {slug} with exit "
+        f"{result.returncode}: {result.stderr.strip() or result.stdout.strip()}"
+    )
+
+
 def discover(entries: list[dict[str, Any]]) -> None:
     executable = shutil.which("simulo")
     if executable is None:
@@ -626,14 +690,7 @@ def discover(entries: list[dict[str, Any]]) -> None:
                     capture_output=True,
                     check=False,
                 )
-                if result.returncode != 0:
-                    fail(
-                        f"discovery failed for {entry['slug']} with exit "
-                        f"{result.returncode}: {result.stderr.strip() or result.stdout.strip()}"
-                    )
-                # The client refuses a file that declares no job or more than one, so a
-                # zero exit means exactly one. Compare it with the catalog row.
-                jobs = _packaged_jobs(package_dir)
+                jobs = _discovered_training_jobs(entry["slug"], entry_path, package_dir, result)
                 declared = entry["jobs"]
                 if sorted(jobs) != declared:
                     fail(

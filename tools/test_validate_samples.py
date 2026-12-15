@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -103,6 +104,15 @@ def _make_env(num_envs):
 
 def _train(num_envs):
     return _make_env(num_envs)
+"""
+TRAIN_FROM_DEMONSTRATIONS = """import simulo
+from task import ExampleTask, app
+
+
+@app.job(type="train")
+def train(max_iterations: int = 10):
+    trainer = simulo.ILTrainer(task=ExampleTask(), demonstrations=None, model="smolvla")
+    return trainer.train(max_iterations=max_iterations)
 """
 EVAL_WITH_SPACING = """import simulo
 from task import ExampleTask, app
@@ -259,6 +269,23 @@ class EnvSpacingValidationTests(unittest.TestCase):
         ):
             self.validate()
 
+    def test_accepts_imitation_training_that_builds_no_environment(self) -> None:
+        self.write_sample(train=TRAIN_FROM_DEMONSTRATIONS, eval_keywords=", env_spacing=2.5")
+        self.validate()
+
+    def test_rejects_imitation_training_that_also_builds_an_environment_without_spacing(
+        self,
+    ) -> None:
+        train = TRAIN_FROM_DEMONSTRATIONS + (
+            "\n\ndef _env():\n    return simulo.LearningEnv(task=ExampleTask(), num_envs=1)\n"
+        )
+        self.write_sample(train=train, eval_keywords=", env_spacing=2.5")
+        with self.assertRaisesRegex(
+            validate_samples.ValidationError,
+            r"samples/example/train.py:\d+ does not pass env_spacing",
+        ):
+            self.validate()
+
     def test_rejects_evaluation_spacing_that_is_not_a_literal(self) -> None:
         self.write_sample(
             train=TRAIN_WITH_SPACING.format(spacing="4.0"), eval_keywords=", env_spacing=spacing"
@@ -294,6 +321,34 @@ class EnvSpacingValidationTests(unittest.TestCase):
             self.validate()
 
 
+class ImitationDiscoveryTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.directory = Path(self.temporary_directory.name)
+        (self.directory / "task.py").write_text("", encoding="utf-8")
+        self.entry = self.directory / "train.py"
+
+    def tearDown(self) -> None:
+        self.temporary_directory.cleanup()
+
+    def result(self, stderr: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(["simulo", "run"], 1, stdout="", stderr=stderr)
+
+    def test_reads_the_decorated_job_names(self) -> None:
+        self.entry.write_text(TRAIN_FROM_DEMONSTRATIONS, encoding="utf-8")
+        self.assertEqual(validate_samples.declared_job_names(self.entry), ["train"])
+
+    def test_accepts_only_the_imitation_refusal_of_a_demonstrations_sample(self) -> None:
+        refusal = validate_samples.IL_RUNTIME_UNAVAILABLE + " No job was submitted."
+        self.entry.write_text(TRAIN_FROM_DEMONSTRATIONS, encoding="utf-8")
+        self.assertTrue(validate_samples.refused_as_imitation(self.entry, self.result(refusal)))
+        self.assertFalse(
+            validate_samples.refused_as_imitation(self.entry, self.result("Traceback ..."))
+        )
+        self.entry.write_text(TRAIN_WITH_SPACING.format(spacing="2.5"), encoding="utf-8")
+        self.assertFalse(validate_samples.refused_as_imitation(self.entry, self.result(refusal)))
+
+
 class CatalogValidationTests(unittest.TestCase):
     def test_jobs_means_the_one_training_job(self) -> None:
         entry = {
@@ -315,6 +370,20 @@ class CatalogValidationTests(unittest.TestCase):
         entry["jobs"] = ["train", "preview"]
         with self.assertRaisesRegex(validate_samples.ValidationError, "exactly one job"):
             validate_samples.validate_entry(entry, 0)
+
+    def test_catalog_references_may_name_demonstrations_and_models(self) -> None:
+        self.assertEqual(
+            validate_samples.parse_asset_reference(
+                "simulo/demonstrations/franka-lift-scripted:v2", "assets"
+            ),
+            ("demonstrations", "franka-lift-scripted", False),
+        )
+        self.assertEqual(
+            validate_samples.parse_asset_reference("simulo/model/smolvla:v1", "assets"),
+            ("model", "smolvla", False),
+        )
+        with self.assertRaisesRegex(validate_samples.ValidationError, "not one of"):
+            validate_samples.parse_asset_reference("simulo/dataset/x:v1", "assets")
 
 
 if __name__ == "__main__":

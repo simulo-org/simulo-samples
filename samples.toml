@@ -142,3 +142,18 @@ learning_goal = "Generalize from a range sensor"
 # shorter 80-update budget in 382 seconds.
 runtime_minutes = 18
 published = true
+
+[[samples]]
+slug = "franka-lift-il"
+title = "Block Lifter from demonstrations"
+robot = "Franka Panda arm"
+task = "Fine-tune SmolVLA on 100 scripted demonstrations of lifting a block, then evaluate it on starts it never saw."
+concepts = ["simulo.ILTrainer", "demonstrations and model assets", "text observations", "simulo prepare", "held-out evaluation"]
+assets = ["simulo/robot/franka-panda:v4", "simulo/demonstrations/franka-lift-scripted:v2", "simulo/model/smolvla:v1"]
+jobs = ["train_franka_lift"]
+gpu = true
+difficulty = "advanced"
+learning_goal = "Train a policy from demonstrations"
+# Rounded from 129.85 minutes: Tier 2 (A10G), 20,000 iterations on episodes 0-99, job job_clay-penny-qagraq.
+runtime_minutes = 130
+published = true

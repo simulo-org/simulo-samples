@@ -10,6 +10,12 @@ than an interface: there is no API here whose compatibility a semantic version c
 
 ### Added
 
+- Block Lifter from demonstrations (`samples/franka-lift-il/`): fine-tune SmolVLA with
+  `simulo.ILTrainer` on 100 scripted demonstrations of a Franka arm lifting a block, then
+  evaluate it on 100 starts the demonstrations never used. It needs `simulo` 0.40.0 or newer.
+- The structure check accepts catalog references to `demonstrations` and `model` assets, and
+  skips the training spacing comparison for a sample that trains with `simulo.ILTrainer`,
+  which builds no environment.
 - `simulo install samples` as a documented way to get this repository, alongside
   `git clone`, with options to choose a destination and a Git branch, tag, or commit.
 - `preview.py`, `eval.py`, and `play.py` beside `train.py` in every sample. Preview checks the

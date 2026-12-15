@@ -79,6 +79,7 @@ the assets it needs.
 | [Franka reach from camera](samples/franka-reach-from-camera/) | Advanced | Find a reaching target through a camera | `simulo/robot/franka-panda:v3` |
 | [Cartpole from camera](samples/cartpole-from-camera/) | Advanced | Balance a pole through a camera | `simulo/robot/cartpole:v5` |
 | [F1TENTH lidar racing](samples/f1tenth-lidar/) | Advanced | Generalize from a range sensor | `robot/f1tenth:v1` |
+| [Block Lifter from demonstrations](samples/franka-lift-il/) | Advanced | Train a policy from demonstrations | `simulo/robot/franka-panda:v4`, `simulo/demonstrations/franka-lift-scripted:v2`, `simulo/model/smolvla:v1` |
 <!-- END INDEX -->
 
 ## Bring your own robot
