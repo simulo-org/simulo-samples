@@ -402,6 +402,11 @@ class F1TenthDriftTask(simulo.Task):
     base_width = 0.284  # [m]
     wheel_radius = 0.05  # [m]
 
+    # robot/f1tenth:v1 gives its wheels no effort limit, so the task sets one. At 1000 N*m it
+    # never binds: under saturated random actions no wheel pushed harder than 26 N*m.
+    wheel_joints = ("wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right")
+    wheel_effort_limit = 1000.0  # [N*m]
+
     # -- Track geometry (upstream WheeledLab constants, meters) ----------------------
     straight = 0.8  # half-length of each straight section
     line_radius = 0.8  # target racing-line radius (straights at x=+-line_radius)
@@ -466,7 +471,14 @@ class F1TenthDriftTask(simulo.Task):
         )
         # Your published F1TENTH-compatible car — floating base (a mobile vehicle, not
         # bolted down).
-        self.robot = simulo.Robot(asset=f1tenth, initial_pose=rest_pose())
+        self.robot = simulo.Robot(
+            asset=f1tenth,
+            initial_pose=rest_pose(),
+            joint_config=[
+                simulo.JointConfig(name=name, effort_limit=self.wheel_effort_limit)
+                for name in self.wheel_joints
+            ],
+        )
         scene.add(self.robot, at="/World/Robot")
 
         # The command, racing line and track limits are viewer-only markers. The

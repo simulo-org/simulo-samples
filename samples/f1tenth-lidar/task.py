@@ -119,6 +119,11 @@ class F1TenthLidarTask(simulo.Task):
     spawn_lateral = 0.15  # [m] start offset either side of the centerline
     spawn_yaw = 0.15  # [rad] start heading error either way
 
+    # robot/f1tenth:v1 gives its wheels no effort limit, so the task sets one. At 1000 N*m it
+    # never binds: under saturated random actions no wheel pushed harder than 13 N*m.
+    wheel_joints = ("wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right")
+    wheel_effort_limit = 1000.0  # [N*m]
+
     rew_scale_lateral = -2.0
     rew_scale_steering_change = -1.0
     rew_scale_left_track = -25.0
@@ -155,7 +160,14 @@ class F1TenthLidarTask(simulo.Task):
             at="/World",
             per_environment=False,
         )
-        self.robot = simulo.Robot(asset=f1tenth, initial_pose=rest_pose())
+        self.robot = simulo.Robot(
+            asset=f1tenth,
+            initial_pose=rest_pose(),
+            joint_config=[
+                simulo.JointConfig(name=name, effort_limit=self.wheel_effort_limit)
+                for name in self.wheel_joints
+            ],
+        )
         scene.add(self.robot, at="/World/Robot")
         self._add_walls(scene, self._tracks)
         self.scanner = simulo.RayCaster(

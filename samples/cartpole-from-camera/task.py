@@ -122,8 +122,13 @@ class CartpoleFromCameraTask(simulo.Task):
         self.robot = simulo.Robot(
             asset=cartpole,
             initial_pose=simulo.Pose(position=(0.0, 0.0, 2.0), orientation=(1.0, 0.0, 0.0, 0.0)),
+            # cartpole:v5 gives the cart no speed limit, so the task sets one. At 50 m/s it
+            # never binds: pushed at its full 400 N, the cart reaches about 30 m/s before it
+            # leaves the track.
             joint_config=[
-                simulo.JointConfig(name="slider_to_cart", damping=10.0, effort_limit=400.0),
+                simulo.JointConfig(
+                    name="slider_to_cart", damping=10.0, effort_limit=400.0, velocity_limit=50.0
+                ),
             ],
         )
         scene.add(self.robot, at="/World/Robot")

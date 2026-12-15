@@ -166,6 +166,13 @@ class HumanoidTask(simulo.Task):
         "elbow_left": 40.0,
     }
 
+    # humanoid:v3 gives its joints no speed or effort limit, so the task sets both. Neither ever
+    # binds. apply_actions clamps each action to [-1, 1], so a joint pushes with at most its gear
+    # torque, and the effort limit is 1.5 times that. Under saturated random actions no joint
+    # passed 220 rad/s, and the speed limit is 300 rad/s.
+    joint_speed_limit = 300.0  # [rad/s]
+    joint_effort_limit_per_gear = 1.5
+
     heading_weight = 0.5
     up_weight = 0.1
     energy_cost_scale = 0.05
@@ -204,6 +211,14 @@ class HumanoidTask(simulo.Task):
             initial_pose=simulo.Pose.identity(),
             # The MJCF includes its floor; retain contacts within that asset.
             articulation=simulo.ArticulationConfig(enable_self_collision=True),
+            joint_config=[
+                simulo.JointConfig(
+                    name=name,
+                    velocity_limit=self.joint_speed_limit,
+                    effort_limit=self.joint_effort_limit_per_gear * gear,
+                )
+                for name, gear in self.joint_gears.items()
+            ],
         )
         scene.add(self.robot, at="/World/Robot")
         # The heading command: role "command" and no color, so the viewer draws command
