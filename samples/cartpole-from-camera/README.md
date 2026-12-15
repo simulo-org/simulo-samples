@@ -3,13 +3,13 @@
 ## What this shows
 
 Train a cart to balance its pole from a fixed camera and two joint velocities.
-The actor receives a 100 x 100 RGB image, cart velocity, and pole angular
-velocity. It never receives cart position or pole angle as numeric inputs. A
+The policy receives a 100 x 100 RGB image, cart velocity, and pole angular
+velocity. It never receives cart position or pole angle as numeric observations. A
 critic used only during training receives the positions to estimate returns.
 
 ## Prerequisites
 
-- Python 3.11 or newer with the latest Simulo client installed from the public package index.
+- Python 3.11 or newer with the Simulo client 0.40.0 or newer installed from the public package index.
 - A Simulo account and `simulo login`.
 - Run commands from the repository root.
 
@@ -19,14 +19,14 @@ The task uses the version-pinned catalog asset `simulo/robot/cartpole:v5`.
 
 ## Files and APIs
 
-- `task.py` defines the scene, policy camera, actor and critic inputs, reward, and resets.
+- `task.py` defines the scene, policy camera, policy and critic observations, reward, and resets.
 - `preview.py` checks the scene and action mapping with dummy actions.
 - `train.py` trains with PPO and saves `latest` and `best` checkpoints.
 - `eval.py` evaluates deterministic actions on numbered episode starts and defines success.
 - `play.py` plays a saved policy and can record each episode separately.
 - `.simuloignore` excludes local files from submitted packages.
 
-The main APIs are `simulo.PolicyInputSchema`, `simulo.Camera`,
+The main APIs are `simulo.Observations`, `simulo.Camera`,
 `simulo.LearningEnv`, and `simulo.RLTrainer`.
 
 ## Run it
@@ -88,7 +88,7 @@ simulo view <play-job-id>
 
 Playback requests pacing to simulation time and uses deterministic actions.
 The human view is separate from the policy camera, so changing it does not
-change the actor input.
+change the policy's observations.
 
 ### Record each episode
 
@@ -140,7 +140,7 @@ The catalog rounds this measured time to 37 minutes.
 The full-run evaluation score is not published yet. Training duration does not
 establish task success.
 
-Training retains compact uint8 images in its rollout buffer. The actor converts
+Training retains compact uint8 images in its rollout buffer. The policy converts
 images to floats and centers them inside the policy network.
 
 ## Inspecting results

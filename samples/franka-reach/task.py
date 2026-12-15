@@ -88,38 +88,44 @@ class FrankaReachTask(simulo.Task):
     # are in the arm's base frame. The action is a Cartesian nudge of the IK target, not a
     # joint command: ``action_scale`` meters
     # per unit, applied by this task, so the channels carry no joint and no unit.
-    policy_input_schema = simulo.PolicyInputSchema(
-        actor=(
-            simulo.PolicyInput(
-                name="arm_joint_position",
-                shape=(7,),
-                element_labels=tuple(f"joint {n} angle from rest (rad)" for n in range(1, 8)),
-            ),
-            simulo.PolicyInput(
-                name="arm_joint_velocity",
-                shape=(7,),
-                element_labels=tuple(f"joint {n} speed (rad/s)" for n in range(1, 8)),
-            ),
-            simulo.PolicyInput(
-                name="hand_position",
-                shape=(3,),
-                element_labels=("hand x (m)", "hand y (m)", "hand z (m)"),
-            ),
-            simulo.PolicyInput(
-                name="goal_position",
-                shape=(3,),
-                element_labels=("goal x (m)", "goal y (m)", "goal z (m)"),
-            ),
-            simulo.PolicyInput(
-                name="hand_to_goal",
-                shape=(3,),
-                element_labels=("hand to goal x (m)", "hand to goal y (m)", "hand to goal z (m)"),
-            ),
-            simulo.PolicyInput(
-                name="ik_target",
-                shape=(3,),
-                element_labels=("IK target x (m)", "IK target y (m)", "IK target z (m)"),
-            ),
+    observations = simulo.Observations(
+        simulo.Observation(
+            "arm_joint_position",
+            shape=(7,),
+            element_labels=tuple(f"joint {n} angle from rest (rad)" for n in range(1, 8)),
+        ),
+        simulo.Observation(
+            "arm_joint_velocity",
+            shape=(7,),
+            element_labels=tuple(f"joint {n} speed (rad/s)" for n in range(1, 8)),
+        ),
+        simulo.Observation(
+            "hand_position",
+            shape=(3,),
+            element_labels=("hand x (m)", "hand y (m)", "hand z (m)"),
+        ),
+        simulo.Observation(
+            "goal_position",
+            shape=(3,),
+            element_labels=("goal x (m)", "goal y (m)", "goal z (m)"),
+        ),
+        simulo.Observation(
+            "hand_to_goal",
+            shape=(3,),
+            element_labels=("hand to goal x (m)", "hand to goal y (m)", "hand to goal z (m)"),
+        ),
+        simulo.Observation(
+            "ik_target",
+            shape=(3,),
+            element_labels=("IK target x (m)", "IK target y (m)", "IK target z (m)"),
+        ),
+        policy=(
+            "arm_joint_position",
+            "arm_joint_velocity",
+            "hand_position",
+            "goal_position",
+            "hand_to_goal",
+            "ik_target",
         ),
     )
     action_channels = tuple(
@@ -291,7 +297,7 @@ class FrankaReachTask(simulo.Task):
 
     # -- the Task contract ------------------------------------------------
 
-    def get_policy_inputs(self) -> dict[str, torch.Tensor]:
+    def get_observations(self) -> dict[str, torch.Tensor]:
         joint_pos = self.robot.state.joint_positions[:, self._arm_dof_idx]
         joint_vel = self.robot.state.joint_velocities[:, self._arm_dof_idx]
         joint_pos_rel = joint_pos - self._default_joint_pos[:, self._arm_dof_idx]
@@ -304,10 +310,6 @@ class FrankaReachTask(simulo.Task):
             "hand_to_goal": self.goal_pos - ee_pos,
             "ik_target": self._target_pos,
         }
-
-    def get_observations(self) -> torch.Tensor:
-        # The declared input order is the observation order.
-        return torch.cat(tuple(self.get_policy_inputs().values()), dim=-1)
 
     def get_rewards(self) -> torch.Tensor:
         ee_pos = self.hand_position()

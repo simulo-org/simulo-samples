@@ -96,45 +96,44 @@ class ByoArmTask(simulo.Task):
     # unit is ``target_amplitude`` (1.0) rad, so each channel's scale stays 1.0 and the engine
     # passes the action through.
     _JOINTS = ("shoulder_pan", "shoulder_lift", "elbow")
-    policy_input_schema = simulo.PolicyInputSchema(
-        actor=(
-            simulo.PolicyInput(
-                name="joint_position",
-                shape=(3,),
-                element_labels=(
-                    "shoulder pan angle (rad)",
-                    "shoulder lift angle (rad)",
-                    "elbow angle (rad)",
-                ),
-            ),
-            simulo.PolicyInput(
-                name="joint_velocity",
-                shape=(3,),
-                element_labels=(
-                    "shoulder pan speed (rad/s)",
-                    "shoulder lift speed (rad/s)",
-                    "elbow speed (rad/s)",
-                ),
-            ),
-            simulo.PolicyInput(
-                name="target_position",
-                shape=(3,),
-                element_labels=(
-                    "shoulder pan target (rad)",
-                    "shoulder lift target (rad)",
-                    "elbow target (rad)",
-                ),
-            ),
-            simulo.PolicyInput(
-                name="held_target",
-                shape=(3,),
-                element_labels=(
-                    "shoulder pan held angle (rad)",
-                    "shoulder lift held angle (rad)",
-                    "elbow held angle (rad)",
-                ),
+    observations = simulo.Observations(
+        simulo.Observation(
+            "joint_position",
+            shape=(3,),
+            element_labels=(
+                "shoulder pan angle (rad)",
+                "shoulder lift angle (rad)",
+                "elbow angle (rad)",
             ),
         ),
+        simulo.Observation(
+            "joint_velocity",
+            shape=(3,),
+            element_labels=(
+                "shoulder pan speed (rad/s)",
+                "shoulder lift speed (rad/s)",
+                "elbow speed (rad/s)",
+            ),
+        ),
+        simulo.Observation(
+            "target_position",
+            shape=(3,),
+            element_labels=(
+                "shoulder pan target (rad)",
+                "shoulder lift target (rad)",
+                "elbow target (rad)",
+            ),
+        ),
+        simulo.Observation(
+            "held_target",
+            shape=(3,),
+            element_labels=(
+                "shoulder pan held angle (rad)",
+                "shoulder lift held angle (rad)",
+                "elbow held angle (rad)",
+            ),
+        ),
+        policy=("joint_position", "joint_velocity", "target_position", "held_target"),
     )
     action_channels = tuple(
         simulo.ActionChannel(
@@ -217,17 +216,13 @@ class ByoArmTask(simulo.Task):
         self._position_targets = self.robot.state.joint_positions[:, self._joint_ids].clone()
         self._randomize_target(torch.arange(self.num_envs, device=self.device))
 
-    def get_policy_inputs(self) -> dict[str, torch.Tensor]:
+    def get_observations(self) -> dict[str, torch.Tensor]:
         return {
             "joint_position": self.robot.state.joint_positions[:, self._joint_ids],
             "joint_velocity": self.robot.state.joint_velocities[:, self._joint_ids],
             "target_position": self.target,
             "held_target": self._position_targets,
         }
-
-    def get_observations(self) -> torch.Tensor:
-        # The declared input order is the observation order.
-        return torch.cat(tuple(self.get_policy_inputs().values()), dim=-1)
 
     def get_rewards(self) -> torch.Tensor:
         return _compute_rewards(

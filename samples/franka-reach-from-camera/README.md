@@ -9,15 +9,16 @@ coordinates.
 
 The focused lessons are:
 
-- declaring named policy inputs with `simulo.PolicyInputSchema`: an image from a
-  `simulo.Camera(purpose="policy")` and a numeric joint vector;
-- giving the critic, which only exists during training, extra inputs the policy never
+- declaring observations with `simulo.Observations`: an image from a
+  `simulo.Camera(purpose="policy")` and a numeric joint vector, all returned from one
+  `get_observations()`;
+- giving the critic, which only exists during training, extra observations the policy never
   sees. Here the critic also gets the cube's true position, which makes learning faster,
   and the trained policy still runs from the camera and joints alone.
 
 ## Prerequisites
 
-- Python 3.11 or newer with the latest Simulo client installed from the public package index.
+- Python 3.11 or newer with the Simulo client 0.40.0 or newer installed from the public package index.
 - A Simulo account and `simulo login`.
 - Run commands from the repository root.
 
@@ -31,7 +32,7 @@ on the job. Check that version 3 is available to your account before training.
 ## Files and APIs
 
 - `task.py` defines `FrankaReachFromCameraTask`: the table, the cube, the policy camera,
-  the actor and critic inputs, and the fingertip motion through
+  the policy and critic observations, and the fingertip motion through
   `simulo.DifferentialIKController`.
 - `preview.py` checks the scene, the camera input, and the action mapping before training.
 - `train.py` declares the `train_franka_reach_from_camera` PPO job with a typed `seed`.

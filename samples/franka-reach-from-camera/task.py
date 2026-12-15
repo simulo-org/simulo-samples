@@ -7,8 +7,8 @@ Cartesian action moves the fingertips, and differential inverse kinematics
 turns that motion into commands for the arm's seven joints.
 
 The value function used during training (the critic) also receives the cube's
-true position. The policy (the actor) never does, so a trained policy runs
-from the camera and joint readings alone.
+true position. The policy never does, so a trained policy runs from the camera
+and joint readings alone.
 """
 
 from __future__ import annotations
@@ -67,13 +67,13 @@ def _rotate(quat: torch.Tensor, vec: torch.Tensor) -> torch.Tensor:
 class FrankaReachFromCameraTask(simulo.Task):
     """Move a Franka Panda's fingertips above a cube that only a camera can see.
 
-    Actor inputs:
+    Policy observations:
 
     * ``camera``: one fixed scene camera, RGB uint8 of shape (100, 100, 3).
     * ``joints``: the seven arm joint positions (relative to the home pose)
       and the seven arm joint velocities.
 
-    Critic inputs: the same ``joints`` plus ``privileged``, the fingertip
+    Critic observations: the same ``joints`` plus ``privileged``, the fingertip
     position, the target point and the vector between them, all in the arm's
     base frame.
 
@@ -87,7 +87,6 @@ class FrankaReachFromCameraTask(simulo.Task):
     """
 
     action_dim = 3
-    observation_dim = 14
 
     # 100 policy steps of 30 ms: physics runs at 200 Hz, 6 steps per action.
     episode_length_s = 3.0
@@ -110,6 +109,20 @@ class FrankaReachFromCameraTask(simulo.Task):
         "panda_joint5",
         "panda_joint6",
         "panda_joint7",
+    )
+    joint_input_labels = tuple(f"{name} position" for name in arm_joint_names) + tuple(
+        f"{name} velocity" for name in arm_joint_names
+    )
+    privileged_input_labels = (
+        "fingertip x",
+        "fingertip y",
+        "fingertip z",
+        "target x",
+        "target y",
+        "target z",
+        "target minus fingertip x",
+        "target minus fingertip y",
+        "target minus fingertip z",
     )
     # Scene-specific home [rad]: the arm reaches across the table with the
     # hand pointing down, inside both the policy view and fingertip workspace.
@@ -170,21 +183,12 @@ class FrankaReachFromCameraTask(simulo.Task):
     # 23.533 mm over a 20.955 mm aperture is a 48 degree field of view.
     camera_focal_length = 23.533
 
-    policy_input_schema = simulo.PolicyInputSchema(
-        actor=(
-            simulo.PolicyInput(
-                name="camera",
-                shape=(100, 100, 3),
-                dtype="uint8",
-                kind="image",
-                camera="policy_camera",
-            ),
-            simulo.PolicyInput(name="joints", shape=(14,)),
-        ),
-        critic=(
-            simulo.PolicyInput(name="joints", shape=(14,)),
-            simulo.PolicyInput(name="privileged", shape=(9,)),
-        ),
+    observations = simulo.Observations(
+        simulo.Observation("camera", sensor="policy_camera"),
+        simulo.Observation("joints", shape=(14,), element_labels=joint_input_labels),
+        simulo.Observation("privileged", shape=(9,), element_labels=privileged_input_labels),
+        policy=("camera", "joints"),  # what the deployed policy sees
+        critic=("joints", "privileged"),  # the critic also sees the true cube position
     )
 
     rew_scale_distance = 1.0
@@ -335,16 +339,11 @@ class FrankaReachFromCameraTask(simulo.Task):
 
     # -- the Task contract --------------------------------------------------------
 
-    def get_observations(self) -> torch.Tensor:
-        return self._joint_inputs()
-
-    def get_policy_inputs(self) -> dict[str, torch.Tensor]:
-        return {"camera": self.policy_camera.read_rgb(), "joints": self._joint_inputs()}
-
-    def get_critic_inputs(self) -> dict[str, torch.Tensor]:
+    def get_observations(self) -> dict[str, torch.Tensor]:
         fingertips = self.fingertip_position()
         target = self.target_position()
         return {
+            "camera": self.policy_camera.read_rgb(),
             "joints": self._joint_inputs(),
             "privileged": torch.cat((fingertips, target, target - fingertips), dim=-1),
         }

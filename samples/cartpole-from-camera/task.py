@@ -1,4 +1,4 @@
-"""Define camera inputs, numeric critic inputs, and the cartpole balance task."""
+"""Define the camera and numeric observations, and the cartpole balance task."""
 
 from __future__ import annotations
 
@@ -57,13 +57,10 @@ def _compute_rewards(
 class CartpoleFromCameraTask(simulo.Task):
     """Balance a pole from a fixed camera and the cart and pole velocities.
 
-    The actor cannot read joint positions. The critic uses the four numeric
-    cartpole observations to estimate returns during training.
+    The policy cannot read joint positions. The critic uses the four numeric
+    cartpole values to estimate returns during training.
     """
 
-    # The actor's numeric input width: cart and pole velocities. Images and the
-    # critic-only state are not counted.
-    observation_dim = 2
     action_dim = 1
     action_channels = (
         simulo.ActionChannel(
@@ -94,19 +91,24 @@ class CartpoleFromCameraTask(simulo.Task):
     episode_length_buf: torch.Tensor
     reset_terminated: torch.Tensor
 
-    policy_input_schema = simulo.PolicyInputSchema(
-        actor=(
-            simulo.PolicyInput(
-                name="image",
-                kind="image",
-                shape=(100, 100, 3),
-                dtype="uint8",
-                camera="policy_camera",
-                preprocessing="center",
-            ),
-            simulo.PolicyInput(name="velocities", shape=(2,)),
+    # The camera's frame is 100 x 100 RGB because the policy camera added in build() is.
+    observations = simulo.Observations(
+        simulo.Observation("image", sensor="policy_camera", preprocessing="center"),
+        simulo.Observation(
+            "velocities", shape=(2,), element_labels=("cart velocity", "pole angular velocity")
         ),
-        critic=(simulo.PolicyInput(name="state", shape=(4,)),),
+        simulo.Observation(
+            "state",
+            shape=(4,),
+            element_labels=(
+                "pole position",
+                "pole angular velocity",
+                "cart position",
+                "cart velocity",
+            ),
+        ),
+        policy=("image", "velocities"),  # what the deployed policy sees
+        critic=("state",),  # training-only
     )
 
     def build(self, scene: simulo.Scene) -> None:
@@ -143,21 +145,11 @@ class CartpoleFromCameraTask(simulo.Task):
         )
         scene.add(self.camera, at="/World/policy_camera")
 
-    def get_policy_inputs(self) -> dict[str, torch.Tensor]:
-        velocities = self.robot.state.joint_velocities
-        return {
-            "image": self.camera.read_rgb(),
-            "velocities": velocities[:, [self._cart_dof_idx[0], self._pole_dof_idx[0]]],
-        }
-
-    def get_critic_inputs(self) -> dict[str, torch.Tensor]:
-        return {"state": self.get_observations()}
-
     def on_start(self, env: simulo.LearningEnv) -> None:
         self._cart_dof_idx = self.robot.find_joints("slider_to_cart")
         self._pole_dof_idx = self.robot.find_joints("cart_to_pole")
 
-    def get_observations(self) -> torch.Tensor:
+    def get_observations(self) -> dict[str, torch.Tensor]:
         pole_idx = self._pole_dof_idx[0]
         cart_idx = self._cart_dof_idx[0]
         joint_pos = self.robot.state.joint_positions
@@ -166,7 +158,11 @@ class CartpoleFromCameraTask(simulo.Task):
         pole_vel = joint_vel[:, pole_idx].view(-1, 1)
         cart_pos = joint_pos[:, cart_idx].view(-1, 1)
         cart_vel = joint_vel[:, cart_idx].view(-1, 1)
-        return torch.cat((pole_pos, pole_vel, cart_pos, cart_vel), dim=-1)
+        return {
+            "image": self.camera.read_rgb(),
+            "velocities": joint_vel[:, [cart_idx, pole_idx]],
+            "state": torch.cat((pole_pos, pole_vel, cart_pos, cart_vel), dim=-1),
+        }
 
     def get_rewards(self) -> torch.Tensor:
         joint_pos = self.robot.state.joint_positions

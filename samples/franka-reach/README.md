@@ -8,7 +8,7 @@ focused lesson is how a three-value Cartesian policy action drives seven arm joi
 
 ## Prerequisites
 
-- Python 3.11 or newer with the Simulo client installed.
+- Python 3.11 or newer with the Simulo client 0.40.0 or newer installed.
 - A Simulo account and `simulo login`.
 - Run every command below from the repository root.
 

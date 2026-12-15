@@ -16,7 +16,7 @@ small steps.
 
 ## Prerequisites
 
-- Python 3.11 or newer with the Simulo client installed.
+- Python 3.11 or newer with the Simulo client 0.40.0 or newer installed.
 - A Simulo account and `simulo login`.
 - Run the commands below from this repository's root.
 

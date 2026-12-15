@@ -31,6 +31,12 @@ than an interface: there is no API here whose compatibility a semantic version c
 
 ### Changed
 
+- Move the Cartpole, Cartpole from a camera, Franka reach, Franka reach from a camera, Bring your
+  own URDF, and F1TENTH lidar racing samples to `simulo.Observations`. Each task declares its
+  observations once, selects what the policy and the critic read, and returns them all from one
+  `get_observations()`. `simulo.PolicyInputSchema` no longer exists in `simulo` 0.40.0, so these
+  six samples need that client or newer. The observation names, sizes, order, and rewards are
+  unchanged, and the earlier run results stay as historical evidence pending a complete new run.
 - Sync the Cartpole, JetBot, Franka reach, Humanoid, Bring your own URDF, and Bring your own
   F1TENTH-compatible car samples with the current demo apps. Cartpole uses `cartpole:v7` with
   wider copy spacing. JetBot uses `jetbot:v9` with a heading-and-speed success rule and trains

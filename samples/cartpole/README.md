@@ -8,7 +8,7 @@ rule, and played back from a saved policy.
 
 ## Prerequisites
 
-- Python 3.11 or newer with the Simulo client installed.
+- Python 3.11 or newer with the Simulo client 0.40.0 or newer installed.
 - A Simulo account and `simulo login`.
 - Run every command below from the repository root.
 

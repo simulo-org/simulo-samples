@@ -8,7 +8,7 @@ has no F1TENTH car); see ``README.md``.
   rounded rectangles with their own corner radii, straight lengths, lane width and chicanes,
   about half of them clockwise. Every reset puts the car on a track drawn at random from the
   library. ``eval.py`` builds a library of 16 held-out tracks that training never builds.
-* Observation (112 values, named in ``policy_input_schema``): 108 lidar ranges over a 270 degree
+* Observation (112 values, named in ``observations``): 108 lidar ranges over a 270 degree
   field of view from the engine's ray sensor, divided by the 10 m range; the car's forward speed;
   its yaw rate; and its last action. The policy gets no position, no track coordinate and no map.
 * Action (2): throttle and steering. Throttle sets the wheel speed from 0 to 2 m/s.
@@ -126,15 +126,12 @@ class F1TenthLidarTask(simulo.Task):
     command_lookahead = 0.8  # [m] the command arrow points at the centerline this far ahead
     command_height = 0.16  # [m] above the car's base
 
-    policy_input_schema = simulo.PolicyInputSchema(
-        actor=(
-            simulo.PolicyInput(name="lidar_ranges", shape=(LIDAR_BEAMS,)),
-            simulo.PolicyInput(name="speed", shape=(1,), element_labels=("forward speed (m/s)",)),
-            simulo.PolicyInput(name="yaw_rate", shape=(1,), element_labels=("yaw rate (rad/s)",)),
-            simulo.PolicyInput(
-                name="last_action", shape=(2,), element_labels=("throttle", "steering")
-            ),
-        )
+    observations = simulo.Observations(
+        simulo.Observation("lidar_ranges", shape=(LIDAR_BEAMS,)),
+        simulo.Observation("speed", shape=(1,), element_labels=("forward speed (m/s)",)),
+        simulo.Observation("yaw_rate", shape=(1,), element_labels=("yaw rate (rad/s)",)),
+        simulo.Observation("last_action", shape=(2,), element_labels=("throttle", "steering")),
+        policy=("lidar_ranges", "speed", "yaw_rate", "last_action"),
     )
 
     # Framework-injected at runtime by ``simulo.core.Task`` / ``LearningEnv``.
@@ -237,7 +234,7 @@ class F1TenthLidarTask(simulo.Task):
     def _xy(self) -> torch.Tensor:
         return self.robot.state.pose[:, :2] - self.origins
 
-    def get_policy_inputs(self) -> dict[str, torch.Tensor]:
+    def get_observations(self) -> dict[str, torch.Tensor]:
         ranges = self.scanner.read_distances().nan_to_num(nan=LIDAR_RANGE, posinf=LIDAR_RANGE)
         state = self.robot.state
         return {
@@ -246,10 +243,6 @@ class F1TenthLidarTask(simulo.Task):
             "yaw_rate": state.angular_velocity_in_base_frame[:, 2:],
             "last_action": self.last_action.clone(),
         }
-
-    def get_observations(self) -> torch.Tensor:
-        # The declared input order is the observation order.
-        return torch.cat(tuple(self.get_policy_inputs().values()), dim=-1)
 
     def apply_actions(self, actions: torch.Tensor) -> None:
         applied = actions.clamp(-1, 1)

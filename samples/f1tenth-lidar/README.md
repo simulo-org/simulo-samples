@@ -8,7 +8,7 @@ reset puts the car on a different track, and evaluation drives tracks that train
 
 ## Prerequisites
 
-- Python 3.11 or newer with the Simulo client installed.
+- Python 3.11 or newer with the Simulo client 0.40.0 or newer installed.
 - A Simulo account and `simulo login`.
 - Permission to publish assets to your organization.
 - Run every command below from the repository root.
@@ -35,7 +35,7 @@ wheel collision radius of that asset.
 - `play.py` plays a saved checkpoint on a held-out track and records the lidar scan.
 - `.simuloignore` excludes local files from submitted packages.
 
-The policy observes 112 values, named in the task's `policy_input_schema`: 108 lidar ranges over a
+The policy observes 112 values, named in the task's `observations`: 108 lidar ranges over a
 270 degree field of view (each divided by the 10 m range, and 1 for a beam that hits nothing), the
 car's forward speed, its yaw rate, and its last action. It gets no position, no map, and no track
 coordinate. The action is throttle and steering. Throttle sets the wheel speed from 0 to 2 m/s, and

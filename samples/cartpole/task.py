@@ -76,7 +76,7 @@ class CartpoleTask(simulo.Task):
     """Balance a pole on a cart by applying horizontal forces to the cart.
 
     Observation (4-dim): pole angle, pole angular velocity, cart position, cart
-    velocity. Each one is a named policy input (see ``policy_input_schema``), so the
+    velocity. Each one is a named observation (see ``observations``), so the
     viewer's Input values panel shows them by name. Action (1-dim): scaled horizontal
     force on the cart.
 
@@ -115,13 +115,12 @@ class CartpoleTask(simulo.Task):
 
     # The policy reads these four values, in this order. The names appear in the
     # viewer's Input values panel and in every checkpoint trained on this task.
-    policy_input_schema = simulo.PolicyInputSchema(
-        actor=(
-            simulo.PolicyInput(name="pole_position", shape=(1,)),
-            simulo.PolicyInput(name="pole_velocity", shape=(1,)),
-            simulo.PolicyInput(name="cart_position", shape=(1,)),
-            simulo.PolicyInput(name="cart_velocity", shape=(1,)),
-        ),
+    observations = simulo.Observations(
+        simulo.Observation("pole_position", shape=(1,)),
+        simulo.Observation("pole_velocity", shape=(1,)),
+        simulo.Observation("cart_position", shape=(1,)),
+        simulo.Observation("cart_velocity", shape=(1,)),
+        policy=("pole_position", "pole_velocity", "cart_position", "cart_velocity"),
     )
 
     # Framework-injected at runtime by ``simulo.core.Task`` / ``LearningEnv``
@@ -173,7 +172,7 @@ class CartpoleTask(simulo.Task):
         self._cart_dof_idx = self.robot.find_joints("slider_to_cart")
         self._pole_dof_idx = self.robot.find_joints("cart_to_pole")
 
-    def get_policy_inputs(self) -> dict[str, torch.Tensor]:
+    def get_observations(self) -> dict[str, torch.Tensor]:
         pole_idx = self._pole_dof_idx[0]
         cart_idx = self._cart_dof_idx[0]
         joint_pos = self.robot.state.joint_positions
@@ -184,10 +183,6 @@ class CartpoleTask(simulo.Task):
             "cart_position": joint_pos[:, cart_idx].view(-1, 1),
             "cart_velocity": joint_vel[:, cart_idx].view(-1, 1),
         }
-
-    def get_observations(self) -> torch.Tensor:
-        # The declared input order is the observation order.
-        return torch.cat(tuple(self.get_policy_inputs().values()), dim=-1)
 
     def get_rewards(self) -> torch.Tensor:
         joint_pos = self.robot.state.joint_positions
