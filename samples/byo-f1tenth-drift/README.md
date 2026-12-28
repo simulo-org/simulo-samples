@@ -30,7 +30,8 @@ different chassis, update the joint names and vehicle dimensions in `task.py`.
 - `preview.py` checks the published robot, joints, action mapping, resets, and training loop.
 - `train.py` declares the `train` job.
 - `eval.py` checks that the car stays on track, keeps moving, and travels counter-clockwise.
-- `eval.md` states what the evaluation must show. Its written analysis reads the file.
+- `eval.md` states what the evaluation must show. With `simulo` 0.41.0 or newer,
+  its written analysis reads the file.
 - `play.py` plays a saved checkpoint with an overhead camera and records the rollout.
 - `.simuloignore` excludes local files from submitted packages.
 

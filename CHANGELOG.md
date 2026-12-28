@@ -16,10 +16,12 @@ than an interface: there is no API here whose compatibility a semantic version c
 - `records/`: four synthetic robot record folders to check, upload and evaluate with `simulo record`.
   `records/edge-case/` holds one trial of a robot arm with four episodes, and `records/field-week/`
   holds two production incidents and a count of the tasks. They need `simulo` 0.41.0 or newer.
-- Seven samples declare the origin and frame of each numeric observation and need `simulo` 0.41.0.
+- Cartpole, Cartpole from a camera, Franka reach, Franka reach from a camera, Bring your own URDF,
+  F1TENTH lidar racing and Block Lifter declare the origin and frame of each numeric observation
+  and need `simulo` 0.41.0 or newer.
 - Block Lifter from demonstrations (`samples/franka-lift-il/`): fine-tune SmolVLA with
   `simulo.ILTrainer` on 100 scripted demonstrations of a Franka arm lifting a block, then
-  evaluate it on 100 starts the demonstrations never used. It needs `simulo` 0.40.0 or newer.
+  evaluate it on 100 starts the demonstrations never used. It needs `simulo` 0.41.0 or newer.
 - The structure check accepts catalog references to `demonstrations` and `model` assets, and
   skips the training spacing comparison for a sample that trains with `simulo.ILTrainer`,
   which builds no environment.
@@ -41,8 +43,9 @@ than an interface: there is no API here whose compatibility a semantic version c
 - Move the Cartpole, Cartpole from a camera, Franka reach, Franka reach from a camera, Bring your
   own URDF, and F1TENTH lidar racing samples to `simulo.Observations`. Each task declares its
   observations once, selects what the policy and the critic read, and returns them all from one
-  `get_observations()`. `simulo.PolicyInputSchema` no longer exists in `simulo` 0.40.0, so these
-  six samples need that client or newer. The observation names, sizes, order, and rewards are
+  `get_observations()`. `simulo.PolicyInputSchema` no longer exists in `simulo` 0.40.0, and the
+  origin declarations above need a newer client, so these six samples need `simulo` 0.41.0 or
+  newer. The observation names, sizes, order, and rewards are
   unchanged, and the earlier run results stay as historical evidence pending a complete new run.
 - Sync the Cartpole, JetBot, Franka reach, Humanoid, Bring your own URDF, and Bring your own
   F1TENTH-compatible car samples with the current demo apps. Cartpole uses `cartpole:v7` with

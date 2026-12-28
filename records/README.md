@@ -36,8 +36,9 @@ python -m pip install --upgrade "simulo>=0.41.0"
 simulo record check records/edge-case/*/
 ```
 
-The check runs on your computer, sends nothing, and ends with `passed`. Next, sign in and upload the
-record. An upload starts no evaluation.
+The check runs on your computer, sends nothing, and ends with `passed`; any `warning:` or
+`info:` lines before that do not stop an upload. Next, sign in and upload the record. An upload
+starts no evaluation.
 
 ```bash
 simulo login

@@ -192,6 +192,7 @@ class FrankaReachFromCameraTask(simulo.Task):
             shape=(14,),
             element_labels=joint_input_labels,
         ),
+        # `assumed`: the target is sampled at reset, and one observation has only one origin.
         simulo.Observation(
             "privileged",
             origin="assumed",
