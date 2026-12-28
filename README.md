@@ -87,6 +87,13 @@ the assets it needs.
 Some samples include robot files under [`assets/`](assets/). Publish those files to your own
 organization before running the sample. A directory's path is the catalog reference.
 
+## Try robot records
+
+You do not need a robot to try the robot side of Simulo. [`records/`](records/) holds four record
+folders that a program standing in for a robot wrote, so they are synthetic. Check them on your
+computer, upload them, and evaluate them with `simulo record`. The commands need `simulo` 0.41.0 or
+newer, and [`records/README.md`](records/README.md) lists them.
+
 ## Update a clone
 
 Pull the latest sample catalog and files:

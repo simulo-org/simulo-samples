@@ -1,0 +1,5 @@
+episode,result,note
+0,pass,
+1,fail,
+2,discard,Redo after a bumped table.
+3,,

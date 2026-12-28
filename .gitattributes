@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.py text eol=lf
+# A record folder is evidence: Git keeps every byte of it, line endings included.
+records/** -text
+records/**/*.md text=auto eol=lf
