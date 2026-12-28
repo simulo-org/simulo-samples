@@ -56,6 +56,8 @@ DIFFICULTIES = ("introductory", "intermediate", "advanced")
 ENTRY_FILE = "train.py"
 PREVIEW_FILE = "preview.py"
 EVAL_FILE = "eval.py"
+# The requirements file that `simulo run` sends with the evaluation beside it.
+REQUIREMENTS_FILE = "eval.md"
 PLAY_FILE = "play.py"
 SAMPLE_FILES = {
     ".simuloignore",
@@ -64,6 +66,7 @@ SAMPLE_FILES = {
     PREVIEW_FILE,
     ENTRY_FILE,
     EVAL_FILE,
+    REQUIREMENTS_FILE,
     PLAY_FILE,
 }
 # A sample may add modules beside those. `anomaly.py` is a second training job that shows the
@@ -232,8 +235,8 @@ def validate_directories(entries: list[dict[str, Any]]) -> None:
                 errors.append(f"samples/{slug}/{file_name} must be a regular file")
     if errors:
         fail(
-            "every sample now requires task.py, preview.py, train.py, eval.py, and play.py; "
-            "replace the incomplete sample files before this check can pass:\n- "
+            "every sample now requires task.py, preview.py, train.py, eval.py, eval.md, "
+            "and play.py; replace the incomplete sample files before this check can pass:\n- "
             + "\n- ".join(errors)
         )
 

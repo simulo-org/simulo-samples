@@ -23,6 +23,7 @@ robot from the catalog when it starts; you do not need to publish it.
 - `preview.py` checks both driven wheels and the training loop before training.
 - `train.py` declares the `train_jetbot` PPO job.
 - `eval.py` checks motion in the commanded direction.
+- `eval.md` states what the evaluation must show. Its written analysis reads the file.
 - `play.py` plays a saved checkpoint with a camera and records the rollout.
 - `.simuloignore` excludes local files from submitted packages.
 

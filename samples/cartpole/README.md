@@ -23,6 +23,7 @@ publish an asset for this sample.
 - `preview.py` checks the task before training and creates no policy.
 - `train.py` declares the `train` PPO job.
 - `eval.py` defines the evaluation job and `balanced` success rule.
+- `eval.md` states what the evaluation must show. Its written analysis reads the file.
 - `play.py` plays one saved checkpoint and records the rollout.
 - `.simuloignore` excludes local files from submitted packages.
 

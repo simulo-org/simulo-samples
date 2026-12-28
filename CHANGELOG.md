@@ -10,6 +10,9 @@ than an interface: there is no API here whose compatibility a semantic version c
 
 ### Added
 
+- `eval.md` beside `eval.py` in every sample. The file states the goal, the target, the conditions
+  the policy must handle, the known problems and what is out of scope. `simulo` 0.41.0 or newer
+  sends it with the evaluation, and the written analysis reads it. The structure check requires it.
 - Block Lifter from demonstrations (`samples/franka-lift-il/`): fine-tune SmolVLA with
   `simulo.ILTrainer` on 100 scripted demonstrations of a Franka arm lifting a block, then
   evaluate it on 100 starts the demonstrations never used. It needs `simulo` 0.40.0 or newer.

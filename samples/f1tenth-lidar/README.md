@@ -32,6 +32,7 @@ wheel collision radius of that asset.
 - `preview.py` checks the published robot, joints, action mapping, resets, and training loop.
 - `train.py` declares the `train` PPO job.
 - `eval.py` drives 16 held-out tracks and counts a lap without leaving the track.
+- `eval.md` states what the evaluation must show. Its written analysis reads the file.
 - `play.py` plays a saved checkpoint on a held-out track and records the lidar scan.
 - `.simuloignore` excludes local files from submitted packages.
 

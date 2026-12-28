@@ -24,6 +24,7 @@ to publish an asset for this sample.
 - `preview.py` checks the arm, joints, and action mapping before training.
 - `train.py` declares the `train_franka_reach` PPO job.
 - `eval.py` measures the hand's final distance from the goal.
+- `eval.md` states what the evaluation must show. Its written analysis reads the file.
 - `play.py` plays a saved checkpoint with a camera and records the rollout.
 - `anomaly.py` declares a second training job: reach with one extra reward term that divides by
   zero, and the anomaly guard that catches it.

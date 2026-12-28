@@ -27,6 +27,7 @@ publish an asset for this sample.
 - `preview.py` checks the task before training and creates no policy.
 - `train.py` declares the `train_humanoid` PPO job and its PPO settings.
 - `eval.py` defines the evaluation job and the `walked_forward` success rule.
+- `eval.md` states what the evaluation must show. Its written analysis reads the file.
 - `play.py` plays a saved checkpoint with a camera and records the rollout.
 - `.simuloignore` excludes local files from submitted packages.
 

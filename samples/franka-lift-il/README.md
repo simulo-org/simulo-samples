@@ -47,6 +47,7 @@ this sample.
 - `train.py` declares the `train_franka_lift` job, which trains with `simulo.ILTrainer`.
 - `eval.py` evaluates a policy on numbered starts with `simulo.evaluate` and defines the success
   rule.
+- `eval.md` states what the evaluation must show. Its written analysis reads the file.
 - `play.py` plays a policy for a set time with `simulo.play_policy` and records it.
 - `.simuloignore` excludes local files from submitted packages.
 

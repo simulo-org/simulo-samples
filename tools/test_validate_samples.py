@@ -37,12 +37,20 @@ class ValidateDirectoriesTests(unittest.TestCase):
         return directory
 
     def test_reports_every_missing_required_entry_point(self) -> None:
-        self.sample_directory({"README.md", ".simuloignore", "train.py", "eval.py"})
+        self.sample_directory({"README.md", ".simuloignore", "train.py", "eval.py", "eval.md"})
 
         with self.assertRaisesRegex(
             validate_samples.ValidationError,
-            r"(?s)requires task.py, preview.py, train.py, eval.py, and play.py.*"
+            r"(?s)requires task.py, preview.py, train.py, eval.py, eval.md, and play.py.*"
             r"missing play.py, preview.py, task.py",
+        ):
+            validate_samples.validate_directories([{"slug": "example", "published": False}])
+
+    def test_reports_a_missing_evaluation_requirements_file(self) -> None:
+        self.sample_directory(validate_samples.SAMPLE_FILES - {"eval.md"})
+
+        with self.assertRaisesRegex(
+            validate_samples.ValidationError, r"samples/example/: missing eval\.md; expected"
         ):
             validate_samples.validate_directories([{"slug": "example", "published": False}])
 

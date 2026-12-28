@@ -37,6 +37,7 @@ on the job. Check that version 3 is available to your account before training.
 - `preview.py` checks the scene, the camera input, and the action mapping before training.
 - `train.py` declares the `train_franka_reach_from_camera` PPO job with a typed `seed`.
 - `eval.py` evaluates deterministic actions on numbered episode starts and defines the success rule.
+- `eval.md` states what the evaluation must show. Its written analysis reads the file.
 - `play.py` plays a saved policy and records each episode in a separate MCAP file.
 - `.simuloignore` excludes local files from submitted packages.
 

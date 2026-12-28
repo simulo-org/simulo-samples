@@ -30,6 +30,7 @@ training, evaluation, and playback all read it.
 - `preview.py` checks the task with the same zone position the other jobs use.
 - `train.py` declares the `train` PPO job and logs the zone position it read.
 - `eval.py` checks that each robot finishes inside the 1 m target zone.
+- `eval.md` states what the evaluation must show. Its written analysis reads the file.
 - `play.py` plays a saved checkpoint with an overhead camera and records the rollout.
 - `.simuloignore` excludes local files from submitted packages.
 

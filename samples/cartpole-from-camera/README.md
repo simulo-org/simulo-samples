@@ -23,6 +23,7 @@ The task uses the version-pinned catalog asset `simulo/robot/cartpole:v5`.
 - `preview.py` checks the scene and action mapping with dummy actions.
 - `train.py` trains with PPO and saves `latest` and `best` checkpoints.
 - `eval.py` evaluates deterministic actions on numbered episode starts and defines success.
+- `eval.md` states what the evaluation must show. Its written analysis reads the file.
 - `play.py` plays a saved policy and can record each episode separately.
 - `.simuloignore` excludes local files from submitted packages.
 

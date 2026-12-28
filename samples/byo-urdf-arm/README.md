@@ -50,6 +50,7 @@ The reference has no publisher segment, so it resolves in the organization you a
 
 - `task.py` defines `ByoArmTask`, the three-joint observation and action mapping, and its reward.
 - `preview.py`, `train.py`, `eval.py`, and `play.py` declare each stage of the lifecycle.
+- `eval.md` states what the evaluation must show. Its written analysis reads the file.
 - `simulo.Asset.from_registry`, `simulo.LearningEnv`, and `simulo.RLTrainer` connect the catalog
   robot, task, and policy training job.
 
