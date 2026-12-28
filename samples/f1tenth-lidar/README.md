@@ -8,7 +8,7 @@ reset puts the car on a different track, and evaluation drives tracks that train
 
 ## Prerequisites
 
-- Python 3.11 or newer with the Simulo client 0.40.0 or newer installed.
+- Python 3.11 or newer with the Simulo client 0.41.0 or newer installed.
 - A Simulo account and `simulo login`.
 - Permission to publish assets to your organization.
 - Run every command below from the repository root.

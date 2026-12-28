@@ -95,10 +95,16 @@ class CartpoleFromCameraTask(simulo.Task):
     observations = simulo.Observations(
         simulo.Observation("image", sensor="policy_camera", preprocessing="center"),
         simulo.Observation(
-            "velocities", shape=(2,), element_labels=("cart velocity", "pole angular velocity")
+            "velocities",
+            origin="ground_truth",
+            frame="none",
+            shape=(2,),
+            element_labels=("cart velocity", "pole angular velocity"),
         ),
         simulo.Observation(
             "state",
+            origin="ground_truth",
+            frame="none",
             shape=(4,),
             element_labels=(
                 "pole position",

@@ -132,10 +132,30 @@ class F1TenthLidarTask(simulo.Task):
     command_height = 0.16  # [m] above the car's base
 
     observations = simulo.Observations(
-        simulo.Observation("lidar_ranges", shape=(LIDAR_BEAMS,)),
-        simulo.Observation("speed", shape=(1,), element_labels=("forward speed (m/s)",)),
-        simulo.Observation("yaw_rate", shape=(1,), element_labels=("yaw rate (rad/s)",)),
-        simulo.Observation("last_action", shape=(2,), element_labels=("throttle", "steering")),
+        simulo.Observation("lidar_ranges", origin="measured", frame="none", shape=(LIDAR_BEAMS,)),
+        simulo.Observation(
+            "speed",
+            origin="ground_truth",
+            frame="/f1tenth/base_link",
+            quantity="linear_velocity",
+            shape=(1,),
+            element_labels=("forward speed (m/s)",),
+        ),
+        simulo.Observation(
+            "yaw_rate",
+            origin="ground_truth",
+            frame="/f1tenth/base_link",
+            quantity="angular_velocity",
+            shape=(1,),
+            element_labels=("yaw rate (rad/s)",),
+        ),
+        simulo.Observation(
+            "last_action",
+            origin="ground_truth",
+            frame="none",
+            shape=(2,),
+            element_labels=("throttle", "steering"),
+        ),
         policy=("lidar_ranges", "speed", "yaw_rate", "last_action"),
     )
 

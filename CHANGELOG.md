@@ -16,6 +16,7 @@ than an interface: there is no API here whose compatibility a semantic version c
 - `records/`: four synthetic robot record folders to check, upload and evaluate with `simulo record`.
   `records/edge-case/` holds one trial of a robot arm with four episodes, and `records/field-week/`
   holds two production incidents and a count of the tasks. They need `simulo` 0.41.0 or newer.
+- Seven samples declare the origin and frame of each numeric observation and need `simulo` 0.41.0.
 - Block Lifter from demonstrations (`samples/franka-lift-il/`): fine-tune SmolVLA with
   `simulo.ILTrainer` on 100 scripted demonstrations of a Franka arm lifting a block, then
   evaluate it on 100 starts the demonstrations never used. It needs `simulo` 0.40.0 or newer.

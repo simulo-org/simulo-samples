@@ -116,10 +116,10 @@ class CartpoleTask(simulo.Task):
     # The policy reads these four values, in this order. The names appear in the
     # viewer's Input values panel and in every checkpoint trained on this task.
     observations = simulo.Observations(
-        simulo.Observation("pole_position", shape=(1,)),
-        simulo.Observation("pole_velocity", shape=(1,)),
-        simulo.Observation("cart_position", shape=(1,)),
-        simulo.Observation("cart_velocity", shape=(1,)),
+        simulo.Observation("pole_position", origin="ground_truth", frame="none", shape=(1,)),
+        simulo.Observation("pole_velocity", origin="ground_truth", frame="none", shape=(1,)),
+        simulo.Observation("cart_position", origin="ground_truth", frame="none", shape=(1,)),
+        simulo.Observation("cart_velocity", origin="ground_truth", frame="none", shape=(1,)),
         policy=("pole_position", "pole_velocity", "cart_position", "cart_velocity"),
     )
 

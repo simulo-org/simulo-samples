@@ -18,7 +18,7 @@ The focused lessons are:
 
 ## Prerequisites
 
-- Python 3.11 or newer with the Simulo client 0.40.0 or newer installed from the public package index.
+- Python 3.11 or newer with the Simulo client 0.41.0 or newer installed from the public package index.
 - A Simulo account and `simulo login`.
 - Run commands from the repository root.
 

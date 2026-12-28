@@ -99,6 +99,8 @@ class ByoArmTask(simulo.Task):
     observations = simulo.Observations(
         simulo.Observation(
             "joint_position",
+            origin="ground_truth",
+            frame="none",
             shape=(3,),
             element_labels=(
                 "shoulder pan angle (rad)",
@@ -108,6 +110,8 @@ class ByoArmTask(simulo.Task):
         ),
         simulo.Observation(
             "joint_velocity",
+            origin="ground_truth",
+            frame="none",
             shape=(3,),
             element_labels=(
                 "shoulder pan speed (rad/s)",
@@ -117,6 +121,8 @@ class ByoArmTask(simulo.Task):
         ),
         simulo.Observation(
             "target_position",
+            origin="assumed",
+            frame="none",
             shape=(3,),
             element_labels=(
                 "shoulder pan target (rad)",
@@ -126,6 +132,8 @@ class ByoArmTask(simulo.Task):
         ),
         simulo.Observation(
             "held_target",
+            origin="ground_truth",
+            frame="none",
             shape=(3,),
             element_labels=(
                 "shoulder pan held angle (rad)",

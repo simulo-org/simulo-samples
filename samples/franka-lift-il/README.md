@@ -18,7 +18,7 @@ The focused lessons are:
 
 ## Prerequisites
 
-- Python 3.11 or newer with `simulo` 0.40.0 or newer installed from the public package index.
+- Python 3.11 or newer with `simulo` 0.41.0 or newer installed from the public package index.
 - A Simulo account and `simulo login`.
 - A Simulo deployment that offers imitation-learning training. Elsewhere `simulo run` refuses
   the training job with `IL training is not available in this Simulo runtime yet.`

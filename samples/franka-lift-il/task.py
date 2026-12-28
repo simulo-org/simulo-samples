@@ -33,7 +33,9 @@ class FrankaLiftILTask(simulo.Task):
     observations = simulo.Observations(
         simulo.Observation("front", sensor="FrontCamera"),
         simulo.Observation("wrist", sensor="WristCamera"),
-        simulo.Observation("state", shape=(8,), element_labels=STATE_JOINTS),
+        simulo.Observation(
+            "state", origin="ground_truth", frame="none", shape=(8,), element_labels=STATE_JOINTS
+        ),
         simulo.Observation("instruction", kind="text"),
         policy=("front", "wrist", "state", "instruction"),
     )

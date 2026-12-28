@@ -185,8 +185,21 @@ class FrankaReachFromCameraTask(simulo.Task):
 
     observations = simulo.Observations(
         simulo.Observation("camera", sensor="policy_camera"),
-        simulo.Observation("joints", shape=(14,), element_labels=joint_input_labels),
-        simulo.Observation("privileged", shape=(9,), element_labels=privileged_input_labels),
+        simulo.Observation(
+            "joints",
+            origin="ground_truth",
+            frame="none",
+            shape=(14,),
+            element_labels=joint_input_labels,
+        ),
+        simulo.Observation(
+            "privileged",
+            origin="assumed",
+            frame="/panda/panda_link0",
+            quantity="position",
+            shape=(9,),
+            element_labels=privileged_input_labels,
+        ),
         policy=("camera", "joints"),  # what the deployed policy sees
         critic=("joints", "privileged"),  # the critic also sees the true cube position
     )
